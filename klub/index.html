@@ -118,7 +118,7 @@ body.blur .th::after{content:"";position:absolute;inset:0;backdrop-filter:blur(1
     <div class="adm" id="targets"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pat" id="a_drop">Odpojiť ostatné platformy</button><button class="btn" id="a_restore">Znova zapnúť uložené platformy</button></div>
     <p class="hint" id="a_drophint"></p>
-    <p class="hint">Stream key z Kicku nájdeš v kick.com → Creator Dashboard → Settings → Stream URL &amp; Key. Facebook: facebook.com/live/producer → Streamovací softvér (zapni trvalý kľúč). Prázdne polia = vypnúť.</p>
+    <p class="hint">Stream key z Kicku nájdeš v kick.com → Creator Dashboard → Settings → Stream URL &amp; Key. Facebook: facebook.com/live/producer → Streamovací softvér (zapni trvalý kľúč). Patreon Live: Vytvoriť → Live → server URL a stream key z náhľadu; potom na Patreone ešte klikni Start Live. Twitch: dashboard → Nastavenia → Stream. Prázdne polia = vypnúť.</p>
   </section>
   <section id="guest" hidden class="adminbox">
     <h2>Pozvánka pre hosťa</h2>
@@ -348,7 +348,7 @@ async function admin(action = "live_admin", extra = {}) {
   document.getElementById("a_title").value = d.title;
   document.getElementById("a_drophint").textContent = d.drop_pending ? "⏳ Odpojenie čaká: v aplikácii daj Stop, počkaj ~1 minútu a daj Start – potom pôjdeš už len na martinbezuch.sk." : (d.saved||[]).length && !(d.targets||[]).length ? "Ostatné platformy sú odpojené. Tlačidlom ich zapneš znova (keď práve nevysielaš)." : "";
   document.getElementById("a_public").checked = d.public;
-  const names = [["kick","Kick"],["facebook","Facebook"]];
+  const names = [["kick","Kick"],["facebook","Facebook"],["patreon","Patreon Live"],["twitch","Twitch"]];
   document.getElementById("targets").innerHTML = names.map(([n,l]) => {
     const t = (d.targets||[]).find(x => x.name === n);
     return `<div class="tg"><b>${l} ${t ? '<span class="ok">✓ zapnuté</span>' : ""}</b>
