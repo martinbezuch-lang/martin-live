@@ -96,15 +96,31 @@ html.noc .tile{background:rgba(28,16,12,.62)}
   const b = document.getElementById("modebtn"), h = document.documentElement, st = [...document.querySelectorAll(".st")];
   const txt = ["😢 Martin je sám – pridaj mu spoločnosť", "🙈 Vyzleč Martina do naha", "🥵 Martinovi je teplo – daj mu západ slnka", "😢 Martin je opäť sám – pridaj mu spoločnosť", "☀️ Vráť Martina na začiatok"];
   st.forEach(d => { if (d.dataset.src) { const i = new Image(); i.src = d.dataset.src; d.style.backgroundImage = "url(" + d.dataset.src + ")"; } });
-  // sviatky: na pár dní je prvá fotka sviatočná (náhľad: ?sviatok=vianoce / silvester)
-  const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(), q = new URLSearchParams(location.search).get("sviatok");
-  const sv = q === "vianoce" || (!q && md >= 1224 && md <= 1226) ? { img: "img/sv-vianoce.jpg", t: "🎅 Veselé Vianoce! Pokračuj ďalej", noc: false }
-           : q === "silvester" || (!q && (md === 1231 || md === 101)) ? { img: "img/sv-silvester.jpg", t: "🎆 Šťastný nový rok! Pokračuj ďalej", noc: true } : null;
+  // sviatky: na pár dní je prvá fotka sviatočná (náhľad: ?sviatok=mikulas|vianoce|stedry|silvester|valentin|cinsky|velkanoc|songkran)
+  const d = new Date(), y = d.getFullYear(), md = (d.getMonth() + 1) * 100 + d.getDate(), q = new URLSearchParams(location.search).get("sviatok");
+  const skcz = /^(sk|cs)/i.test(navigator.language || "") || /Bratislava|Prague/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+  const easter = (Y => { const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, e = Math.floor(b / 4), f = b % 4, g = Math.floor((b + 8) / 25), h2 = Math.floor((b - g + 1) / 3),
+    hh = (19 * a + b - e - h2 + 15) % 30, i = Math.floor(c / 4), k2 = c % 4, l = (32 + 2 * f + 2 * i - hh - k2) % 7, m = Math.floor((a + 11 * hh + 22 * l) / 451),
+    mo = Math.floor((hh + l - 7 * m + 114) / 31), da = ((hh + l - 7 * m + 114) % 31) + 1; return mo * 100 + da; })(y);
+  const eMon = new Date(y, Math.floor(easter / 100) - 1, easter % 100 + 1), easterMon = (eMon.getMonth() + 1) * 100 + eMon.getDate();
+  const cny = { 2027: [206, 207], 2028: [126, 127], 2029: [213, 214], 2030: [203, 204] }[y] || [];
+  const SV = {
+    mikulas:   { img: "sv-mikulas",   t: "🎁 Veselého Mikuláša! Pokračuj ďalej", on: md === 1206 },
+    stedry:    { img: "sv-stedry",    t: "🎄 Veselé Vianoce! Pokračuj ďalej", noc: true, on: skcz && md >= 1224 && md <= 1226 },
+    vianoce:   { img: "sv-vianoce",   t: "🎅 Merry Christmas! Pokračuj ďalej", on: !skcz && md >= 1224 && md <= 1226 },
+    silvester: { img: "sv-silvester", t: "🎆 Šťastný nový rok! Pokračuj ďalej", noc: true, on: md === 1231 || md === 101 },
+    valentin:  { img: "sv-valentin",  t: "💘 Šťastného Valentína! Pokračuj ďalej", on: md === 214 },
+    cinsky:    { img: "sv-cinsky",    t: "🧧 Šťastný čínsky nový rok! Pokračuj ďalej", on: cny.includes(md) },
+    velkanoc:  { img: "sv-velkanoc",  t: "🐣 Veselú Veľkú noc! Pokračuj ďalej", on: md === easter || md === easterMon },
+    songkran:  { img: "sv-songkran",  t: "💦 Šťastný Songkran! Pokračuj ďalej", on: md >= 413 && md <= 415 },
+  };
+  let sv = q ? SV[q] : Object.values(SV).find(x => x.on);
+  if (sv) sv = { ...sv, img: "img/" + sv.img + ".jpg" };
   const nocOd = sv ? 4 : 3;
   if (sv) { const e = document.createElement("div"); e.className = "bg st"; e.style.backgroundImage = "url(" + sv.img + ")";
     st[0].parentNode.insertBefore(e, st[0]); st.unshift(e); txt.unshift(sv.t); }
   let k = 0;
-  const show = () => { st.forEach((d, i) => d.classList.toggle("on", i === k)); h.classList.toggle("noc", k >= nocOd || (sv && sv.noc && k === 0));
+  const show = () => { st.forEach((d, i) => d.classList.toggle("on", i === k)); h.classList.toggle("noc", !!(k >= nocOd || (sv && sv.noc && k === 0)));
     try { localStorage.setItem("mb_noc", h.classList.contains("noc") ? "1" : "0"); } catch (e) {} b.textContent = txt[k]; };
   b.onclick = () => { k = (k + 1) % st.length; show(); };
   show(); }
