@@ -99,6 +99,12 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
     </div>
     <div id="g_out"></div>
   </section>
+  <section id="tvbox" class="adminbox">
+    <h2>📺 Pozerať na telke</h2>
+    <p class="hint" style="margin-top:0">1) Na telke otvor prehliadač a zadaj <b>martinbezuch-lang.github.io/martin-live/tv</b> &nbsp;2) Telka ukáže kód (alebo QR kód, ktorý stačí odfotiť mobilom) &nbsp;3) Kód zadaj sem. Verejné videá idú na telke aj bez kódu.<br>Tip: v prehrávači je aj ikonka <b>AirPlay / Chromecast</b> – video pôjde na telku a mobil ostane voľný.</p>
+    <div class="adm"><div><label for="tv_code">Kód z telky</label><input id="tv_code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px"></div><div><button class="btn pat" id="tv_go">Pripojiť telku</button></div></div>
+    <div id="tv_out" class="hint"></div>
+  </section>
   <section class="hero">
     <h1>Archív vlogov pre patrónov</h1>
     <p>Všetky staré vlogy na jednom mieste. Prihlás sa svojím Patreon účtom – ak ma podporuješ, uvidíš všetko.</p>
@@ -148,7 +154,7 @@ function draw() {
         ${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}
       </div>
       <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}${v.hidden ? " · <b>skryté</b>" : ""}${adm && v.views ? ` · 👁 ${v.views.u} (${v.views.t})` : ""}</div></div>
-    </button>${adm ? `<button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button> <button class="btn sm hb" data-ren="${esc(v.id)}">Premenovať</button>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
+    </button>${adm ? `<button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button> <button class="btn sm hb" data-ren="${esc(v.id)}">Premenovať</button> <button class="btn sm hb" data-vis="${esc(v.id)}">${v.visibility==="public" ? "🌍 Verejné" : "🔒 Len patróni"}</button>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
 }
 
 async function open(id) {
@@ -176,6 +182,9 @@ document.getElementById("grid").addEventListener("click", async e => {
   const hb = e.target.closest("[data-hide]");
   if (hb) { hb.disabled = true; await call({action:"video_admin", session: me.session, id: hb.dataset.hide, hidden: hb.dataset.h === "1"});
     const v = all.find(x => x.id === hb.dataset.hide); if (v) v.hidden = hb.dataset.h === "1"; draw(); return; }
+  const vb = e.target.closest("[data-vis]");
+  if (vb) { const v = all.find(x => x.id === vb.dataset.vis); if (!v) return; const nv = v.visibility === "public" ? "members" : "public";
+    vb.disabled = true; await call({action:"video_admin", session: me.session, id: v.id, visibility: nv}); v.visibility = nv; draw(); return; }
   const rb = e.target.closest("[data-ren]");
   if (rb) { const v = all.find(x => x.id === rb.dataset.ren); const t = v && prompt("Nový názov videa:", v.title);
     if (t && t.trim()) { await call({action:"video_admin", session: me.session, id: v.id, title: t.trim()}); v.title = t.trim(); draw(); } return; }
@@ -196,12 +205,25 @@ document.getElementById("q").addEventListener("input", draw);
     else alert_("Prihlásenie zlyhalo: " + (r.data.error || ""));
   }
   who();
+  const tq = new URLSearchParams(location.search).get("tv") || (me ? store.get("mlive_tvcode") : null);
+  if (tq) { store.set("mlive_tvcode", null); history.replaceState(null, "", location.pathname); document.getElementById("tv_code").value = tq; document.getElementById("tvbox").scrollIntoView(); tvConfirm(tq); }
   live(); setInterval(live, 20000);
   applyMode();
   const r = await call({action:"list", session: me?.session});
   all = r.data.videos || [];
   draw();
 })();
+// ---------- TV ----------
+async function tvConfirm(code) {
+  const out = document.getElementById("tv_out");
+  code = (code || "").toUpperCase().trim(); if (!code) return;
+  if (!me) { store.set("mlive_tvcode", code); out.textContent = "Najprv sa prihlás cez Patreon…"; login(); return; }
+  out.textContent = "Pripájam…";
+  const r = await call({action:"tv_confirm", session: me.session, code});
+  out.innerHTML = r.ok ? '<span class="ok">✓ Telka je pripojená. Môžeš na nej pozerať.</span>' : esc(r.data.error === "login" ? "Prihlás sa znova." : r.data.error || "Chyba");
+}
+document.getElementById("tv_go").onclick = () => tvConfirm(document.getElementById("tv_code").value);
+
 // ---------- LIVE ----------
 let liveOn = false;
 async function live() {
