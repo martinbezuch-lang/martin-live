@@ -61,7 +61,7 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 .tg b{display:block;margin-bottom:6px}
 .hint{color:var(--mut);font-size:14px}
 .ok{color:#3ddc84}
-.cw{display:grid;gap:6px}.cw.hid .card{opacity:.45}.hb{justify-self:start}
+.cw{display:grid;gap:6px}.cw.hid .card{opacity:.45}.hb{justify-self:start}.hbar{display:flex;flex-wrap:wrap;gap:4px}.hbar .btn.sm{min-height:28px;padding:3px 9px;font-size:12.5px}
 .adminbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:24px}.adminbox h2{font-size:20px;margin-bottom:12px}
 .adminbox input{width:100%;font:inherit;font-size:16px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#0b1633;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -267,7 +267,7 @@ function draw() {
         ${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}
       </div>
       <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}${v.hidden ? " · <b>skryté</b>" : ""}${adm && v.views ? ` · 👁 ${v.views.u} (${v.views.t})` : ""}</div></div>
-    </button>${adm ? `<button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button> <button class="btn sm hb" data-ren="${esc(v.id)}">Premenovať</button> <button class="btn sm hb" data-cty="${esc(v.id)}">🏳 Krajiny</button> <button class="btn sm hb" data-live="${esc(v.id)}">${v.is_live ? "🔴 Živé: áno" : "Živé: nie"}</button> <button class="btn sm hb" data-vis="${esc(v.id)}">${v.visibility==="public" ? "🌍 Verejné" : "🔒 Len patróni"}</button>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
+    </button>${adm ? `<div class="hbar"><button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button> <button class="btn sm hb" data-ren="${esc(v.id)}">Premenovať</button> <button class="btn sm hb" data-cty="${esc(v.id)}">🏳 Krajiny</button> <button class="btn sm hb" data-live="${esc(v.id)}">${v.is_live ? "🔴 Živé: áno" : "Živé: nie"}</button> <button class="btn sm hb" data-vis="${esc(v.id)}">${v.visibility==="public" ? "🌍 Verejné" : "🔒 Len patróni"}</button></div>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
 }
 
 async function open(id) {
@@ -434,7 +434,7 @@ async function live() {
 }
 
 // ---------- ADMIN (len tvorca) ----------
-let adminLoaded = false;
+var adminLoaded = false;
 function applyMode() {
   who();
   const on = isAdm();
