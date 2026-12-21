@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Martin Live – archív pre patrónov</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070f26;--card:#0f1d42;--line:#22325e;--ink:#e8ecf7;--mut:#9aa6c4;--acc:#ff424d;--pat:#ff424d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1}
+button{font:inherit;cursor:pointer}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(7,15,38,.94);backdrop-filter:blur(8px);z-index:5}
+.logo{font-family:"Red Hat Display";font-weight:800;font-size:22px}.logo span{color:var(--acc)}
+#who{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mut);font-size:15px}
+.btn{border:0;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:600;background:#1b2b57;color:var(--ink)}
+.btn.pat{background:var(--pat);color:#fff}
+main{max-width:1240px;margin:0 auto;padding:20px}
+.hero{display:grid;gap:10px;margin:8px 0 22px}
+.hero h1{font-size:clamp(28px,5vw,44px)}
+.hero p{color:var(--mut);margin:0;max-width:62ch}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.tools input{font:inherit;font-size:16px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:min(360px,100%)}
+#count{color:var(--mut);align-self:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;color:inherit;padding:0}
+.card:hover{border-color:var(--acc)}
+.th{aspect-ratio:16/9;background:#000 center/cover no-repeat;position:relative}
+.dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.75);font-size:13px;padding:1px 7px;border-radius:5px}
+.lock{position:absolute;left:8px;top:8px;background:var(--pat);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:5px}
+.meta{padding:10px 12px}.t{font-weight:600}.d{color:var(--mut);font-size:14px}
+.empty{color:var(--mut);padding:40px 0}
+dialog{width:min(1100px,96vw);border:0;border-radius:16px;padding:0;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+.dlg-h{display:flex;gap:12px;align-items:flex-start;padding:14px 16px}
+.dlg-h h2{font-size:20px;flex:1}
+.dlg-b{padding:0 16px 16px}
+mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflow:hidden}
+.gate{aspect-ratio:16/9;border-radius:10px;background:#000;display:grid;place-items:center;text-align:center;padding:20px;gap:12px}
+.desc{color:var(--mut);white-space:pre-wrap;margin:12px 0 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Martin <span>Live</span></div>
+  <div id="who"></div>
+</header>
+<main>
+  <section class="hero">
+    <h1>Archív vlogov pre patrónov</h1>
+    <p>Všetky staré vlogy na jednom mieste. Prihlás sa svojím Patreon účtom – ak ma podporuješ, uvidíš všetko.</p>
+  </section>
+  <div class="tools"><input type="search" id="q" placeholder="Hľadať video…" aria-label="Hľadať"><span id="count"></span></div>
+  <div id="grid" class="grid"><div class="empty">Načítavam…</div></div>
+</main>
+<dialog id="dlg"><div class="dlg-h"><h2 id="dt"></h2><button class="btn" id="dx">Zavrieť</button></div><div class="dlg-b"><div id="player"></div><p class="desc" id="dd"></p></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@mux/mux-player@3" defer></script>
+<script>
+{
+const API = "https://svcukiznfrfmwahyvavf.supabase.co/functions/v1/mlive-api";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const call = async body => { const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}); return {ok:r.ok, data:await r.json().catch(()=>({}))}; };
+const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}} };
+const fmtD = s => { const [y,m,d] = s.split("-"); return `${+d}. ${+m}. ${y}`; };
+const fmtT = s => { if(!s) return ""; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h ? `${h} h ${m} min` : `${m} min`; };
+let me = null, all = [];
+try { me = JSON.parse(store.get("mlive_me") || "null"); } catch(e) {}
+
+async function login() {
+  const c = await call({action:"config"});
+  const u = new URL("https://www.patreon.com/oauth2/authorize");
+  u.search = new URLSearchParams({response_type:"code", client_id:c.data.patreon_client_id, redirect_uri:c.data.redirect_uri, scope:"identity identity.memberships"});
+  location.href = u.toString();
+}
+function logout(){ me=null; store.set("mlive_me", null); who(); }
+function who() {
+  const w = document.getElementById("who");
+  if (me) { w.innerHTML = `<span>${esc(me.name)}${me.member ? " · patrón ✓" : ""}</span><button class="btn" id="lo">Odhlásiť</button>`; document.getElementById("lo").onclick = logout; }
+  else { w.innerHTML = `<button class="btn pat" id="li">Prihlásiť cez Patreon</button>`; document.getElementById("li").onclick = login; }
+}
+
+function draw() {
+  const s = document.getElementById("q").value.trim().toLowerCase();
+  const list = all.filter(v => !s || v.title.toLowerCase().includes(s));
+  document.getElementById("count").textContent = `${list.length} videí`;
+  document.getElementById("grid").innerHTML = list.length ? list.map(v => `
+    <button class="card" data-id="${esc(v.id)}">
+      <div class="th" style="background-image:url('${esc(v.thumb||"")}')">
+        ${v.visibility!=="public" && !(me&&me.member) ? '<span class="lock">Pre patrónov</span>' : ""}
+        ${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}
+      </div>
+      <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}</div></div>
+    </button>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
+}
+
+async function open(id) {
+  const v = all.find(x => x.id === id); if (!v) return;
+  document.getElementById("dt").textContent = v.title;
+  document.getElementById("dd").textContent = v.description || "";
+  const box = document.getElementById("player");
+  box.innerHTML = '<div class="gate">Načítavam…</div>';
+  document.getElementById("dlg").showModal();
+  const r = await call({action:"play", id, session: me?.session});
+  if (r.ok) {
+    const t = r.data.tokens;
+    box.innerHTML = `<mux-player playback-id="${esc(r.data.playback_id)}" playback-token="${esc(t.playback)}" thumbnail-token="${esc(t.thumbnail)}" storyboard-token="${esc(t.storyboard)}" metadata-video-title="${esc(v.title)}" accent-color="#ff424d" stream-type="on-demand"></mux-player>`;
+  } else if (r.data.error === "login") {
+    box.innerHTML = '<div class="gate"><div><p>Toto video je pre mojich patrónov.</p><button class="btn pat" id="gl">Prihlásiť cez Patreon</button></div></div>';
+    document.getElementById("gl").onclick = login;
+  } else if (r.data.error === "members") {
+    box.innerHTML = '<div class="gate"><div><p>Toto video je pre aktívnych patrónov.</p><a class="btn pat" href="https://www.patreon.com/" target="_blank" rel="noopener">Podporiť na Patreone</a><p style="color:var(--mut);font-size:14px">Po aktivácii sa odhlás a prihlás znova.</p></div></div>';
+  } else {
+    box.innerHTML = `<div class="gate">Video sa nedá prehrať: ${esc(r.data.error || "chyba")}</div>`;
+  }
+}
+
+document.getElementById("grid").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) open(c.dataset.id); });
+document.getElementById("dx").onclick = () => { document.getElementById("dlg").close(); };
+document.getElementById("dlg").addEventListener("close", () => { document.getElementById("player").innerHTML = ""; });
+document.getElementById("q").addEventListener("input", draw);
+
+(async () => {
+  const code = new URLSearchParams(location.search).get("code");
+  if (code) {
+    history.replaceState(null, "", location.pathname);
+    document.getElementById("who").textContent = "Prihlasujem…";
+    const r = await call({action:"login", code});
+    if (r.ok) { me = r.data; store.set("mlive_me", JSON.stringify(me)); }
+    else alert_("Prihlásenie zlyhalo: " + (r.data.error || ""));
+  }
+  who();
+  const r = await call({action:"list"});
+  all = r.data.videos || [];
+  draw();
+})();
+function alert_(m){ const d=document.createElement("div"); d.textContent=m; d.style.cssText="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#22325e;padding:10px 16px;border-radius:8px"; document.body.append(d); setTimeout(()=>d.remove(),5000); }
+}
+</script>
+</body>
+</html>
