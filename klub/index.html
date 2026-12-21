@@ -356,6 +356,7 @@ document.getElementById("ctybtn").onclick = () => { const ch = document.getEleme
     else alert_("Prihlásenie zlyhalo: " + (r.data.error || ""));
   }
   who();
+  if (me && me.guest && !me.exp) { try { const pl = JSON.parse(atob(me.session.split(".")[0].replace(/-/g,"+").replace(/_/g,"/"))); me.exp = pl.exp || 0; if (pl.name) me.name = pl.name; } catch (_) {} }
   if (me && me.guest) {
     const sub = document.getElementById("sub"), left = (me.exp || 0) * 1000 - Date.now();
     const pl = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c;
