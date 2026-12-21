@@ -345,9 +345,9 @@ document.getElementById("ctybtn").onclick = () => { const ch = document.getEleme
     if (left > 0) {
       const d = Math.floor(left / 86400000), h = Math.floor(left % 86400000 / 3600000);
       const t = (d ? `${d} ${pl(d,"deň","dni","dní")} a ` : "") + `${h} ${pl(h,"hodina","hodiny","hodín")}`;
-      sub.innerHTML = `Ahoj <b>${esc(me.name)}</b>, dostal si odo mňa prístup do Klubu zadarmo. Zostáva ti ešte <b>${t}</b> (do ${new Date(me.exp*1000).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}). Ak chceš vlogy sledovať aj potom, staň sa mojím patrónom na <a href="https://www.patreon.com/martinbezuch" target="_blank" rel="noopener">Patreone</a> a prihlás sa ním tu.`;
+      sub.innerHTML = `Ahoj <b>${esc(me.name)}</b>, dostal si odo mňa prístup do Klubu zadarmo. Zostáva ti ešte <b>${t}</b> (do ${new Date(me.exp*1000).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}). Ak chceš vlogy sledovať aj potom, staň sa mojím patrónom na <a href="https://www.patreon.com/martinbezuch" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">Patreone</a> a prihlás sa ním tu.`;
     } else {
-      sub.innerHTML = `Ahoj <b>${esc(me.name)}</b>, tvoj prístup zadarmo už skončil. Ak chceš vlogy sledovať ďalej, staň sa mojím patrónom na <a href="https://www.patreon.com/martinbezuch" target="_blank" rel="noopener">Patreone</a> a prihlás sa ním tu.`;
+      sub.innerHTML = `Ahoj <b>${esc(me.name)}</b>, tvoj prístup zadarmo už skončil. Ak chceš vlogy sledovať ďalej, staň sa mojím patrónom na <a href="https://www.patreon.com/martinbezuch" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">Patreone</a> a prihlás sa ním tu.`;
       me = null; store.set("mlive_me", null); who();
     }
   }
