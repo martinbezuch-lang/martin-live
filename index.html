@@ -96,23 +96,28 @@ html.noc .tile{background:rgba(28,16,12,.62)}
   const b = document.getElementById("modebtn"), h = document.documentElement, st = [...document.querySelectorAll(".st")];
   const txt = ["😢 Martin je sám – pridaj mu spoločnosť", "🙈 Vyzleč Martina do naha", "🥵 Martinovi je teplo – daj mu západ slnka", "😢 Martin je opäť sám – pridaj mu spoločnosť", "☀️ Vráť Martina na začiatok"];
   st.forEach(d => { if (d.dataset.src) { const i = new Image(); i.src = d.dataset.src; d.style.backgroundImage = "url(" + d.dataset.src + ")"; } });
-  // sviatky: na pár dní je prvá fotka sviatočná (náhľad: ?sviatok=mikulas|vianoce|stedry|silvester|valentin|cinsky|velkanoc|songkran)
+  // sviatky: na pár dní je prvá fotka sviatočná (náhľad: ?sviatok=mikulas|vianoce|stedry|silvester|valentin|cinsky|velkanoc|songkran|halloween|loykrathong)
   const d = new Date(), y = d.getFullYear(), md = (d.getMonth() + 1) * 100 + d.getDate(), q = new URLSearchParams(location.search).get("sviatok");
   const skcz = /^(sk|cs)/i.test(navigator.language || "") || /Bratislava|Prague/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
   const easter = (Y => { const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, e = Math.floor(b / 4), f = b % 4, g = Math.floor((b + 8) / 25), h2 = Math.floor((b - g + 1) / 3),
     hh = (19 * a + b - e - h2 + 15) % 30, i = Math.floor(c / 4), k2 = c % 4, l = (32 + 2 * f + 2 * i - hh - k2) % 7, m = Math.floor((a + 11 * hh + 22 * l) / 451),
     mo = Math.floor((hh + l - 7 * m + 114) / 31), da = ((hh + l - 7 * m + 114) % 31) + 1; return mo * 100 + da; })(y);
-  const eMon = new Date(y, Math.floor(easter / 100) - 1, easter % 100 + 1), easterMon = (eMon.getMonth() + 1) * 100 + eMon.getDate();
-  const cny = { 2027: [206, 207], 2028: [126, 127], 2029: [213, 214], 2030: [203, 204] }[y] || [];
+  const today = new Date(y, d.getMonth(), d.getDate()), D = (m, dd, yy = y) => new Date(yy, m - 1, dd);
+  const inR = (from, to) => today >= from && today <= to, plus = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+  const eDay = D(Math.floor(easter / 100), easter % 100);
+  const cnyS = { 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3] }[y], cnyD = cnyS && D(...cnyS);
+  const loyS = { 2027: [11, 13], 2028: [11, 2], 2029: [11, 21], 2030: [11, 10] }[y], loyD = loyS && D(...loyS);
   const SV = {
-    mikulas:   { img: "sv-mikulas",   t: "🎁 Veselého Mikuláša! Pokračuj ďalej", on: md === 1206 },
-    stedry:    { img: "sv-stedry",    t: "🎄 Veselé Vianoce! Pokračuj ďalej", noc: true, on: skcz && md >= 1224 && md <= 1226 },
-    vianoce:   { img: "sv-vianoce",   t: "🎅 Merry Christmas! Pokračuj ďalej", on: !skcz && md >= 1224 && md <= 1226 },
-    silvester: { img: "sv-silvester", t: "🎆 Šťastný nový rok! Pokračuj ďalej", noc: true, on: md === 1231 || md === 101 },
-    valentin:  { img: "sv-valentin",  t: "💘 Šťastného Valentína! Pokračuj ďalej", on: md === 214 },
-    cinsky:    { img: "sv-cinsky",    t: "🧧 Šťastný čínsky nový rok! Pokračuj ďalej", on: cny.includes(md) },
-    velkanoc:  { img: "sv-velkanoc",  t: "🐣 Veselú Veľkú noc! Pokračuj ďalej", on: md === easter || md === easterMon },
-    songkran:  { img: "sv-songkran",  t: "💦 Šťastný Songkran! Pokračuj ďalej", on: md >= 413 && md <= 415 },
+    mikulas:      { img: "sv-mikulas",     t: "🎁 Veselého Mikuláša! Pokračuj ďalej", on: inR(D(12, 5), D(12, 7)) },
+    stedry:       { img: "sv-stedry",      t: "🎄 Veselé Vianoce! Pokračuj ďalej", noc: true, on: skcz && inR(D(12, 20), D(12, 27)) },
+    vianoce:      { img: "sv-vianoce",     t: "🎅 Merry Christmas! Pokračuj ďalej", on: !skcz && inR(D(12, 20), D(12, 27)) },
+    silvester:    { img: "sv-silvester",   t: "🎆 Šťastný nový rok! Pokračuj ďalej", noc: true, on: md >= 1230 || md <= 102 },
+    cinsky:       { img: "sv-cinsky",      t: "🧧 Šťastný čínsky nový rok! Pokračuj ďalej", on: !!cnyD && inR(cnyD, plus(cnyD, 6)) },
+    valentin:     { img: "sv-valentin",    t: "💘 Šťastného Valentína! Pokračuj ďalej", on: inR(D(2, 12), D(2, 15)) },
+    velkanoc:     { img: "sv-velkanoc",    t: "🐣 Veselú Veľkú noc! Pokračuj ďalej", on: inR(plus(eDay, -2), plus(eDay, 1)) },
+    songkran:     { img: "sv-songkran",    t: "💦 Šťastný Songkran! Pokračuj ďalej", on: inR(D(4, 11), D(4, 17)) },
+    halloween:    { img: "sv-halloween",   t: "🎃 Happy Halloween! Pokračuj ďalej", noc: true, on: inR(D(10, 29), D(11, 1)) },
+    loykrathong:  { img: "sv-loykrathong", t: "🪷 Šťastný Loy Krathong! Pokračuj ďalej", noc: true, on: !!loyD && inR(plus(loyD, -1), plus(loyD, 2)) },
   };
   let sv = q ? SV[q] : Object.values(SV).find(x => x.on);
   if (sv) sv = { ...sv, img: "img/" + sv.img + ".jpg" };
