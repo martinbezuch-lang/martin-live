@@ -96,9 +96,16 @@ html.noc .tile{background:rgba(28,16,12,.62)}
   const b = document.getElementById("modebtn"), h = document.documentElement, st = [...document.querySelectorAll(".st")];
   const txt = ["😢 Martin je sám – pridaj mu spoločnosť", "🙈 Vyzleč Martina do naha", "🥵 Martinovi je teplo – daj mu západ slnka", "😢 Martin je opäť sám – pridaj mu spoločnosť", "☀️ Vráť Martina na začiatok"];
   st.forEach(d => { if (d.dataset.src) { const i = new Image(); i.src = d.dataset.src; d.style.backgroundImage = "url(" + d.dataset.src + ")"; } });
+  // sviatky: na pár dní je prvá fotka sviatočná (náhľad: ?sviatok=vianoce / silvester)
+  const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(), q = new URLSearchParams(location.search).get("sviatok");
+  const sv = q === "vianoce" || (!q && md >= 1224 && md <= 1226) ? { img: "img/sv-vianoce.jpg", t: "🎅 Veselé Vianoce! Pokračuj ďalej", noc: false }
+           : q === "silvester" || (!q && (md === 1231 || md === 101)) ? { img: "img/sv-silvester.jpg", t: "🎆 Šťastný nový rok! Pokračuj ďalej", noc: true } : null;
+  const nocOd = sv ? 4 : 3;
+  if (sv) { const e = document.createElement("div"); e.className = "bg st"; e.style.backgroundImage = "url(" + sv.img + ")";
+    st[0].parentNode.insertBefore(e, st[0]); st.unshift(e); txt.unshift(sv.t); }
   let k = 0;
-  const show = () => { st.forEach((d, i) => d.classList.toggle("on", i === k)); h.classList.toggle("noc", k >= 3);
-    try { localStorage.setItem("mb_noc", k >= 3 ? "1" : "0"); } catch (e) {} b.textContent = txt[k]; };
+  const show = () => { st.forEach((d, i) => d.classList.toggle("on", i === k)); h.classList.toggle("noc", k >= nocOd || (sv && sv.noc && k === 0));
+    try { localStorage.setItem("mb_noc", h.classList.contains("noc") ? "1" : "0"); } catch (e) {} b.textContent = txt[k]; };
   b.onclick = () => { k = (k + 1) % st.length; show(); };
   show(); }
 </script>
