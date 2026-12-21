@@ -147,7 +147,7 @@ function draw() {
         ${v.visibility!=="public" && !(me&&me.member) ? '<span class="lock">Pre patrónov</span>' : ""}
         ${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}
       </div>
-      <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}${v.hidden ? " · <b>skryté</b>" : ""}</div></div>
+      <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}${v.hidden ? " · <b>skryté</b>" : ""}${adm && v.views ? ` · 👁 ${v.views.u} (${v.views.t})` : ""}</div></div>
     </button>${adm ? `<button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button> <button class="btn sm hb" data-ren="${esc(v.id)}">Premenovať</button>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
 }
 
