@@ -203,7 +203,7 @@ const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 const fmtD = s => { const [y,m,d] = s.split("-"); return `${+d}. ${+m}. ${y}`; };
 const fmtT = s => { if(!s) return ""; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h ? `${h} h ${m} min` : `${m} min`; };
 let me = null, all = [], loaded = false, country = "";
-const FLAG = {"Madagaskar":"🇲🇬","Španielsko":"🇪🇸","Thajsko":"🇹🇭","Vietnam":"🇻🇳","Indonézia":"🇮🇩","Hongkong":"🇭🇰","Filipíny":"🇵🇭","Kambodža":"🇰🇭","Laos":"🇱🇦","Malajzia":"🇲🇾","Bangladéš":"🇧🇩","Myanmar":"🇲🇲","Čína":"🇨🇳","Japonsko":"🇯🇵","Kolumbia":"🇨🇴","Dominikánska republika":"🇩🇴","Kuba":"🇨🇺","USA":"🇺🇸","Mexiko":"🇲🇽","Brazília":"🇧🇷","Keňa":"🇰🇪","Egypt":"🇪🇬","SAE":"🇦🇪","Omán":"🇴🇲","Slovensko":"🇸🇰"};
+const FLAG = {"Madagaskar":"🇲🇬","Španielsko":"🇪🇸","Thajsko":"🇹🇭","Vietnam":"🇻🇳","Indonézia":"🇮🇩","Hongkong":"🇭🇰","Filipíny":"🇵🇭","Kambodža":"🇰🇭","Laos":"🇱🇦","Malajzia":"🇲🇾","Bangladéš":"🇧🇩","Myanmar":"🇲🇲","Čína":"🇨🇳","Japonsko":"🇯🇵","Kolumbia":"🇨🇴","Dominikánska republika":"🇩🇴","Kuba":"🇨🇺","USA":"🇺🇸","Mexiko":"🇲🇽","Brazília":"🇧🇷","Keňa":"🇰🇪","Egypt":"🇪🇬","SAE":"🇦🇪","Omán":"🇴🇲","Slovensko":"🇸🇰","India":"🇮🇳","Maldivy":"🇲🇻","Srí Lanka":"🇱🇰"};
 const isAdm = () => !!(me && me.creator && store.get("mlive_admin") !== "0");
 try { me = JSON.parse(store.get("mlive_me") || "null"); } catch(e) {}
 
