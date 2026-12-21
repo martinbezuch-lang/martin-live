@@ -41,6 +41,20 @@ dialog::backdrop{background:rgba(0,0,0,.8)}
 mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflow:hidden}
 .gate{aspect-ratio:16/9;border-radius:10px;background:#000;display:grid;place-items:center;text-align:center;padding:20px;gap:12px}
 .desc{color:var(--mut);white-space:pre-wrap;margin:12px 0 0}
+#live{margin:4px 0 26px}
+.livebar{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:10px;font-family:"Red Hat Display"}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px #ff424d44}
+#admin{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:24px}
+#admin h2{font-size:20px;margin-bottom:12px}#admin h3{font-size:16px;margin:18px 0 8px}
+.adm{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;align-items:end}
+.adm label{display:block;color:var(--mut);font-size:14px;margin-bottom:4px}
+.adm input:not([type=checkbox]){width:100%;font:inherit;font-size:16px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#0b1633;color:var(--ink)}
+.key{font-family:ui-monospace,monospace;font-size:14px;background:#0b1633;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere;margin-bottom:6px}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.tg{border:1px solid var(--line);border-radius:10px;padding:12px}
+.tg b{display:block;margin-bottom:6px}
+.hint{color:var(--mut);font-size:14px}
+.ok{color:#3ddc84}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -50,6 +64,27 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
   <div id="who"></div>
 </header>
 <main>
+  <section id="live" hidden>
+    <div class="livebar"><span class="dot"></span> NAŽIVO · <span id="ltitle"></span></div>
+    <div id="lplayer"></div>
+  </section>
+  <section id="admin" hidden>
+    <h2>Live – nastavenie (vidíš len ty)</h2>
+    <div class="adm">
+      <div><label>Server (RTMPS)</label><div class="key" id="a_server">…</div><button class="btn sm" data-copy="a_server">Kopírovať</button></div>
+      <div><label>Stream key (tajné!)</label><div class="key" id="a_key">…</div><button class="btn sm" data-copy="a_key">Kopírovať</button></div>
+      <div><label>Stav</label><div id="a_status">…</div></div>
+    </div>
+    <h3>Nastavenie live</h3>
+    <div class="adm">
+      <div><label for="a_title">Názov live</label><input id="a_title" maxlength="120"></div>
+      <div><label><input type="checkbox" id="a_public"> Verejné (vidí každý, nielen patróni)</label></div>
+      <div><button class="btn pat" id="a_save">Uložiť</button></div>
+    </div>
+    <h3>Súčasne vysielať aj na</h3>
+    <div class="adm" id="targets"></div>
+    <p class="hint">Stream key z Kicku nájdeš v kick.com → Creator Dashboard → Settings → Stream URL &amp; Key. Facebook: facebook.com/live/producer → Streamovací softvér (zapni trvalý kľúč). Prázdne polia = vypnúť.</p>
+  </section>
   <section class="hero">
     <h1>Archív vlogov pre patrónov</h1>
     <p>Všetky staré vlogy na jednom mieste. Prihlás sa svojím Patreon účtom – ak ma podporuješ, uvidíš všetko.</p>
@@ -134,10 +169,65 @@ document.getElementById("q").addEventListener("input", draw);
     else alert_("Prihlásenie zlyhalo: " + (r.data.error || ""));
   }
   who();
+  live(); setInterval(live, 20000);
+  if (me && me.creator) admin();
   const r = await call({action:"list"});
   all = r.data.videos || [];
   draw();
 })();
+// ---------- LIVE ----------
+let liveOn = false;
+async function live() {
+  const r = await call({action:"live_status"});
+  const sec = document.getElementById("live");
+  const on = !!(r.ok && r.data.live);
+  if (on === liveOn) return;
+  liveOn = on; sec.hidden = !on;
+  const box = document.getElementById("lplayer");
+  if (!on) { box.innerHTML = ""; return; }
+  document.getElementById("ltitle").textContent = r.data.title || "";
+  const p = await call({action:"play_live", session: me?.session});
+  if (p.ok) {
+    const t = p.data.tokens;
+    box.innerHTML = `<mux-player playback-id="${esc(p.data.playback_id)}" playback-token="${esc(t.playback)}" thumbnail-token="${esc(t.thumbnail)}" storyboard-token="${esc(t.storyboard)}" stream-type="ll-live" autoplay="muted" accent-color="#ff424d"></mux-player>`;
+  } else if (p.data.error === "login") {
+    box.innerHTML = '<div class="gate"><div><p>Martin je práve naživo – len pre patrónov.</p><button class="btn pat" id="lgl">Prihlásiť cez Patreon</button></div></div>';
+    document.getElementById("lgl").onclick = login;
+  } else {
+    box.innerHTML = '<div class="gate"><div><p>Martin je práve naživo – len pre aktívnych patrónov.</p><a class="btn pat" href="https://www.patreon.com/" target="_blank" rel="noopener">Podporiť na Patreone</a></div></div>';
+  }
+}
+
+// ---------- ADMIN (len tvorca) ----------
+async function admin(action = "live_admin", extra = {}) {
+  const sec = document.getElementById("admin"); sec.hidden = false;
+  const r = await call({action, session: me.session, ...extra});
+  if (!r.ok) { document.getElementById("a_status").textContent = "Chyba: " + (r.data.error || r.status); return; }
+  const d = r.data;
+  document.getElementById("a_server").textContent = d.server;
+  document.getElementById("a_key").textContent = d.stream_key;
+  document.getElementById("a_status").innerHTML = d.status === "active" ? '<b class="ok">● vysiela sa</b>' : "čaká na signál";
+  document.getElementById("a_title").value = d.title;
+  document.getElementById("a_public").checked = d.public;
+  const names = [["kick","Kick"],["facebook","Facebook"]];
+  document.getElementById("targets").innerHTML = names.map(([n,l]) => {
+    const t = (d.targets||[]).find(x => x.name === n);
+    return `<div class="tg"><b>${l} ${t ? '<span class="ok">✓ zapnuté</span>' : ""}</b>
+      <label for="u_${n}">Stream URL / server</label><input id="u_${n}" value="${esc(t?.url||"")}" placeholder="rtmps://…">
+      <label for="k_${n}">Stream key</label><input id="k_${n}" type="password" placeholder="${t ? "(uložené – pre zmenu vlož nový)" : ""}">
+      <div style="margin-top:8px;display:flex;gap:8px"><button class="btn sm pat" data-t="${n}">Uložiť</button>${t ? `<button class="btn sm" data-off="${n}">Vypnúť</button>` : ""}</div></div>`;
+  }).join("");
+}
+document.getElementById("admin").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.copy) { try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = "Skopírované ✓"; } catch(_){} return; }
+  if (b.id === "a_save") { b.disabled = true; await admin("live_admin_settings", {title: document.getElementById("a_title").value, public: document.getElementById("a_public").checked}); b.disabled = false; alert_("Uložené"); return; }
+  if (b.dataset.t) { const n = b.dataset.t; b.disabled = true;
+    await admin("live_admin_targets", {name:n, url: document.getElementById("u_"+n).value, key: document.getElementById("k_"+n).value});
+    alert_("Uložené"); return; }
+  if (b.dataset.off) { await admin("live_admin_targets", {name:b.dataset.off}); alert_("Vypnuté"); }
+});
+
 function alert_(m){ const d=document.createElement("div"); d.textContent=m; d.style.cssText="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#22325e;padding:10px 16px;border-radius:8px"; document.body.append(d); setTimeout(()=>d.remove(),5000); }
 }
 </script>
