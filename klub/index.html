@@ -66,12 +66,26 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 .adminbox input{width:100%;font:inherit;font-size:16px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#0b1633;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 body.blur .th::after{content:"";position:absolute;inset:0;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(7,15,38,.25)}.th .lock,.th .dur{z-index:2}
-.th{overflow:hidden}
+.th{overflow:hidden}.thi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .joinbox{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:rgba(15,29,66,.55);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:16px}
 .joinbox .jt{flex:1 1 300px;font-size:15px}.joinbox .jt b{font-size:15px;margin-right:6px}.joinbox .jt span{color:var(--mut)}
 #joinbtn{text-decoration:none;background:transparent;border:1px solid var(--acc);color:var(--ink);min-height:38px;padding:6px 14px;font-size:14px}#joinbtn:hover{background:rgba(255,66,77,.15)}
 .jtip{flex-basis:100%;font-size:13.5px;color:var(--mut)}.jtip summary{cursor:pointer;color:var(--ink);font-weight:600}.jtip p{margin:8px 0}
 #join[hidden]{display:none}
+.ml{display:none}
+@media (max-width:640px){
+ header{padding:10px 14px;gap:6px 10px}
+ .logo{font-size:19px;order:1}
+ #who{order:2;font-size:13px;gap:6px}#who .btn{min-height:34px;padding:5px 12px;font-size:14px}
+ header .nav{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;gap:2px;margin:0 -6px}header .nav a{padding:5px 8px;font-size:14px;white-space:nowrap}
+ .hero{gap:6px;margin:0 0 12px}.hero h1{font-size:24px}
+ .hero .btn{min-height:34px;padding:5px 12px;font-size:13.5px}
+ .dl{display:none}.ml{display:inline}
+ .tools{gap:6px;margin-bottom:12px}.tools input{width:100%;padding:8px 12px}
+ .tools select{padding:6px 4px;font-size:13px;flex:1 1 0;min-width:0}#ctybtn{min-height:36px;padding:5px 10px;font-size:14px}
+ #count{font-size:12px;white-space:nowrap}
+ main{padding:14px 14px 50px}
+}
 </style>
 <script>try{if(localStorage.getItem("mb_noc")==="1")document.documentElement.classList.add("noc")}catch(e){}</script>
 
@@ -180,15 +194,15 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
   <section class="hero">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between">
       <h1>Archív vlogov pre patrónov</h1>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" id="join" hidden href="https://www.patreon.com/martinbezuch/membership" target="_blank" rel="noopener" style="border:1px solid var(--line);text-decoration:none">Kúpiť členstvo na Patreone</a>
-<button class="btn" id="tvbtn" style="border:1px solid var(--line)">📺 Ako pozerať videá na telke</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" id="join" hidden href="https://www.patreon.com/martinbezuch/membership" target="_blank" rel="noopener" style="border:1px solid var(--line);text-decoration:none">Kúpiť členstvo<span class="dl"> na Patreone</span></a>
+<button class="btn" id="tvbtn" style="border:1px solid var(--line)">📺 <span class="dl">Ako pozerať videá </span><span class="ml">Pozerať </span>na telke</button></div>
     </div>
     <p id="sub" style="max-width:none">Všetky vlogy na jednom mieste. Prihlás sa svojím Patreon účtom a uvidíš všetko.</p>
   </section>
   <div id="prog" hidden style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:18px"></div>
   <div class="tools"><input type="search" id="q" placeholder="Hľadať video…" aria-label="Hľadať">
     <select id="sort" aria-label="Zoradiť"><option value="new">Najnovšie</option><option value="old">Najstaršie</option><option value="pop">Najobľúbenejšie</option></select>
-    <select id="kind" aria-label="Typ"><option value="all">Všetky videá</option><option value="live">Len živé vysielania</option><option value="vlog">Len vlogy</option></select>
+    <select id="kind" aria-label="Typ"><option value="all">Všetko</option><option value="live">Živé vysielania</option><option value="vlog">Vlogy</option></select>
     <button class="btn" id="ctybtn" type="button" style="border:1px solid var(--line)">🌍 Krajiny ▾</button>
     <span id="count"></span></div>
   <div id="chips" class="chips" hidden></div>
@@ -256,7 +270,7 @@ function draw() {
   const adm = isAdm();
   document.getElementById("grid").innerHTML = list.length ? list.map(v => `<div class="cw${v.hidden ? " hid" : ""}">
     <button class="card" data-id="${esc(v.id)}">
-      <div class="th" style="background-image:url('${esc(v.thumb||"")}')">
+      <div class="th">${v.thumb ? `<img class="thi" src="${esc(v.thumb)}" loading="lazy" decoding="async" alt="">` : ""}
         ${v.visibility!=="public" && !(me&&me.member) ? '<span class="lock">Pre patrónov</span>' : ""}
         ${v.ext_url ? '<span class="dur">▶ na Patreone</span>' : ""}
         ${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}
