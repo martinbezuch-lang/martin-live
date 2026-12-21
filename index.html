@@ -109,6 +109,7 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
     <h1>Archív vlogov pre patrónov</h1>
     <p>Všetky staré vlogy na jednom mieste. Prihlás sa svojím Patreon účtom – ak ma podporuješ, uvidíš všetko.</p>
   </section>
+  <div id="prog" hidden style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:18px"></div>
   <div class="tools"><input type="search" id="q" placeholder="Hľadať video…" aria-label="Hľadať"><span id="count"></span></div>
   <div id="grid" class="grid"><div class="empty">Načítavam…</div></div>
 </main>
@@ -212,6 +213,16 @@ document.getElementById("q").addEventListener("input", draw);
   const r = await call({action:"list", session: me?.session});
   all = r.data.videos || [];
   draw();
+  const pg = r.data.progress, pe = document.getElementById("prog");
+  if (pg) {
+    let when = "postupne v najbližších dňoch";
+    if (pg.eta) { const d = new Date(pg.eta), now = new Date();
+      const t = d.toLocaleTimeString("sk-SK", {hour:"2-digit", minute:"2-digit"});
+      when = d.toDateString() === now.toDateString() ? `približne dnes okolo ${t}` : `približne ${d.getDate()}. ${d.getMonth()+1}. okolo ${t}`; }
+    pe.innerHTML = `⏳ Archív sa práve dopĺňa: <b>${pg.ready} z ${pg.total}</b> videí je pripravených. Ďalšie pribúdajú priebežne – hotovo ${when}.
+      <div style="height:6px;background:#0b1633;border-radius:3px;margin-top:8px"><div style="height:100%;width:${Math.round(pg.ready/pg.total*100)}%;background:var(--acc);border-radius:3px"></div></div>`;
+    pe.hidden = false;
+  } else pe.hidden = true;
 })();
 // ---------- TV ----------
 async function tvConfirm(code) {
