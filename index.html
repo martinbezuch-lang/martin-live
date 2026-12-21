@@ -64,6 +64,7 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 <body>
 <header>
   <div class="logo">Martin <span>Live</span></div>
+  <button class="btn" id="tvbtn">📺 Na telke</button>
   <div id="who"></div>
 </header>
 <main>
@@ -99,12 +100,6 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
     </div>
     <div id="g_out"></div>
   </section>
-  <section id="tvbox" class="adminbox">
-    <h2>📺 Pozerať na telke</h2>
-    <p class="hint" style="margin-top:0">1) Na telke otvor prehliadač a zadaj <b>martinbezuch-lang.github.io/martin-live/tv</b> &nbsp;2) Telka ukáže kód (alebo QR kód, ktorý stačí odfotiť mobilom) &nbsp;3) Kód zadaj sem. Verejné videá idú na telke aj bez kódu.<br>Tip: v prehrávači je aj ikonka <b>AirPlay / Chromecast</b> – video pôjde na telku a mobil ostane voľný.</p>
-    <div class="adm"><div><label for="tv_code">Kód z telky</label><input id="tv_code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px"></div><div><button class="btn pat" id="tv_go">Pripojiť telku</button></div></div>
-    <div id="tv_out" class="hint"></div>
-  </section>
   <section class="hero">
     <h1>Archív vlogov pre patrónov</h1>
     <p>Všetky staré vlogy na jednom mieste. Prihlás sa svojím Patreon účtom – ak ma podporuješ, uvidíš všetko.</p>
@@ -113,6 +108,16 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
   <div class="tools"><input type="search" id="q" placeholder="Hľadať video…" aria-label="Hľadať"><span id="count"></span></div>
   <div id="grid" class="grid"><div class="empty">Načítavam…</div></div>
 </main>
+<dialog id="tvdlg" style="width:min(560px,94vw)"><div class="dlg-h"><h2>📺 Pozerať na telke</h2><button class="btn" id="tvx">Zavrieť</button></div><div class="dlg-b">
+  <ol style="margin:0 0 14px;padding-left:22px;display:grid;gap:8px">
+    <li>Na telke otvor prehliadač a zadaj <b>martinbezuch-lang.github.io/martin-live/tv</b></li>
+    <li>Telka ukáže kód alebo QR kód – QR stačí odfotiť mobilom.</li>
+    <li>Alebo kód zadaj sem a klikni Pripojiť.</li>
+  </ol>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><input id="tv_code" maxlength="8" autocomplete="off" placeholder="Kód z telky" aria-label="Kód z telky" style="flex:1;min-width:160px;font:inherit;font-size:18px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#0b1633;color:var(--ink);text-transform:uppercase;letter-spacing:3px"><button class="btn pat" id="tv_go">Pripojiť</button></div>
+  <div id="tv_out" class="hint" style="margin-top:10px"></div>
+  <p class="hint">Tip: v prehrávači je aj ikonka AirPlay / Chromecast – video pôjde na telku a mobil ostane voľný.</p>
+</div></dialog>
 <dialog id="dlg"><div class="dlg-h"><h2 id="dt"></h2><button class="btn" id="dx">Zavrieť</button></div><div class="dlg-b"><div id="player"></div><p class="desc" id="dd"></p></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@mux/mux-player@3" defer></script>
@@ -207,7 +212,7 @@ document.getElementById("q").addEventListener("input", draw);
   }
   who();
   const tq = new URLSearchParams(location.search).get("tv") || (me ? store.get("mlive_tvcode") : null);
-  if (tq) { store.set("mlive_tvcode", null); history.replaceState(null, "", location.pathname); document.getElementById("tv_code").value = tq; document.getElementById("tvbox").scrollIntoView(); tvConfirm(tq); }
+  if (tq) { store.set("mlive_tvcode", null); history.replaceState(null, "", location.pathname); document.getElementById("tv_code").value = tq; document.getElementById("tvdlg").showModal(); tvConfirm(tq); }
   live(); setInterval(live, 20000);
   applyMode();
   const r = await call({action:"list", session: me?.session});
@@ -233,6 +238,8 @@ async function tvConfirm(code) {
   const r = await call({action:"tv_confirm", session: me.session, code});
   out.innerHTML = r.ok ? '<span class="ok">✓ Telka je pripojená. Môžeš na nej pozerať.</span>' : esc(r.data.error === "login" ? "Prihlás sa znova." : r.data.error || "Chyba");
 }
+document.getElementById("tvbtn").onclick = () => document.getElementById("tvdlg").showModal();
+document.getElementById("tvx").onclick = () => document.getElementById("tvdlg").close();
 document.getElementById("tv_go").onclick = () => tvConfirm(document.getElementById("tv_code").value);
 
 // ---------- LIVE ----------
