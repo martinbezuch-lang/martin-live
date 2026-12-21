@@ -43,6 +43,27 @@ h2.row{font-size:30px;margin:22px 0 14px}
 </style>
 </head>
 <body>
+<div id="age" style="position:fixed;inset:0;z-index:100;background:#070f26;display:none;place-items:center;text-align:center;padding:24px">
+  <div style="max-width:520px">
+    <div style="font-family:'Red Hat Display',system-ui;font-weight:800;font-size:56px">Martin <span style="color:#ff424d">Live</span></div>
+    <p style="font-size:30px;margin:18px 0 6px">Obsah tejto stránky je určený pre dospelých.</p>
+    <p style="font-size:30px;color:#9aa6c4;margin:0 0 22px">Máš viac ako 18 rokov?</p>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+      <button class="btn pat f" id="age_y" style="min-width:140px">Áno, mám 18+</button>
+      <button class="btn f" id="age_n" style="min-width:140px">Nie</button>
+    </div>
+    <p id="age_msg" style="color:#9aa6c4;margin-top:20px"></p>
+  </div>
+</div>
+<script>
+{
+  const ok = (() => { try { return localStorage.getItem("mlive_18") === "1"; } catch (e) { return false; } })();
+  const g = document.getElementById("age");
+  if (!ok) { g.style.display = "grid"; setTimeout(() => document.getElementById("age_y").focus(), 50); }
+  document.getElementById("age_y").onclick = () => { try { localStorage.setItem("mlive_18", "1"); } catch (e) {} g.style.display = "none"; const f = document.querySelector(".card,.f:not(#age_y):not(#age_n)"); if (f) f.focus(); };
+  document.getElementById("age_n").onclick = () => { document.getElementById("age_msg").textContent = "Ďakujeme za úprimnosť. Táto stránka je len pre plnoletých."; };
+}
+</script>
 <header><div class="logo">Martin <span>Live</span></div><div id="st"></div></header>
 <main>
   <div id="liverow"></div>
@@ -93,7 +114,7 @@ async function load() {
   g.innerHTML = all.length ? all.map((v, i) => `<button class="card f" data-i="${i}">
     <div class="th" style="background-image:url('${esc(v.thumb || "")}')">${canPlay(v) ? "" : '<span class="lock">🔒 Pre patrónov</span>'}${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}</div>
     <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}</div></div></button>`).join("") : '<div class="mut">Zatiaľ tu nie sú žiadne videá.</div>';
-  const first = document.querySelector(".card") || document.querySelector(".f"); if (first && !document.querySelector(".ov.on")) first.focus();
+  const first = document.querySelector(".card") || document.querySelector("header .f"); if (first && !document.querySelector(".ov.on") && document.getElementById("age").style.display === "none") first.focus();
   checkLive();
 }
 document.getElementById("grid").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) openV(+c.dataset.i); });
@@ -169,7 +190,8 @@ document.getElementById("pback").onclick = closeAll;
 
 // ----- ovládač -----
 function move(dir) {
-  const els = [...document.querySelectorAll(document.getElementById("pair").classList.contains("on") ? "#pair .f" : "header .f, main .f")];
+  const ag = document.getElementById("age");
+  const els = [...document.querySelectorAll(ag && ag.style.display !== "none" ? "#age .f" : document.getElementById("pair").classList.contains("on") ? "#pair .f" : "header .f, main .f")];
   const a = document.activeElement;
   if (!els.includes(a)) { els[0]?.focus(); return; }
   const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
