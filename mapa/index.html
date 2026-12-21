@@ -396,6 +396,7 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
     <div class="map-bar">
       <span><span class="dot blue"></span>Vo filtri: <b id="m-blue">0</b> &nbsp; <span class="dot gray"></span>Ostatné: <b id="m-gray">0</b></span>
       <span class="row">
+        <button type="button" class="btn sm" id="view-btn" aria-pressed="true" title="Zoznam pod mapou ukazuje len miesta, ktoré vidíš na mape">🔍 Zoznam podľa mapy</button>
         <button type="button" class="btn sm" id="gray-btn" aria-pressed="true">Zobraziť ostatné body</button>
         <button type="button" class="btn sm" id="fit-btn">🎯 Priblížiť na výber</button>
       </span>
@@ -2015,9 +2016,15 @@ function activeList() {
     (!state.types.size || state.types.has(p.typ)) &&
     (!q || q.split(/\s+/).every(w => p.search.includes(w))));
 }
+function inViewOn() { return !!(map && state.inView && state.mapSize !== 'hide' && map.getZoom() > 3); }
+function viewFilter(list) {
+  if (!inViewOn()) return list;
+  const b = map.getBounds(); if (b.getEast() - b.getWest() >= 360) return list;
+  return list.filter(p => p.gpsOk && (b.contains([p.lat, p.lng]) || b.contains([p.lat, p.lng + 360]) || b.contains([p.lat, p.lng - 360])));
+}
 function sortedList() {
   const f = state.sortField, d = state.sortDir;
-  return activeList().sort((a, b) => {
+  return viewFilter(activeList()).sort((a, b) => {
     const c = f === 'popular' ? (popScore(a) - popScore(b)) : f === 'videos' ? (a.videos.length - b.videos.length) : f === 'rating' ? (Votes.score(a) - Votes.score(b)) : String(a[f] || '').localeCompare(String(b[f] || ''), 'sk', { sensitivity: 'base' });
     return c * d || a.name.localeCompare(b.name, 'sk');
   });
@@ -2125,7 +2132,7 @@ function renderTable() {
   const pages = Math.max(1, Math.ceil(list.length / size));
   state.page = Math.min(state.page, pages);
   const start = (state.page - 1) * size, items = list.slice(start, start + size);
-  $('range').textContent = list.length ? `Zobrazených ${start + 1}–${start + items.length} z ${list.length} miest` : 'Žiadne miesto nezodpovedá výberu';
+  $('range').textContent = (list.length ? `Zobrazených ${start + 1}–${start + items.length} z ${list.length} miest` : 'Žiadne miesto nezodpovedá výberu') + (inViewOn() ? ' v zobrazenej časti mapy' : '');
   const tb = $('tbody');
   tb.innerHTML = items.length ? items.map(p => {
     const on = state.starred.has(p.id);
@@ -2177,6 +2184,7 @@ function initMap() {
   setTiles(state.tiles);
   makeLayers();
   map.on('popupopen', e => bindPopup(e.popup.getElement()));
+  let vt = null; map.on('moveend', () => { if (!state.inView) return; clearTimeout(vt); vt = setTimeout(() => { state.page = 1; renderTable(); }, 150); });
 }
 function makeLayers() {
   if (!map) return;
@@ -2408,6 +2416,8 @@ function setTheme(light) {
 }
 
 function bind() {
+  state.inView = store.get('mbsk_inview', true) !== false;
+  const vb = $('view-btn'); if (vb) { vb.setAttribute('aria-pressed', state.inView); vb.onclick = () => { state.inView = !state.inView; vb.setAttribute('aria-pressed', state.inView); store.set('mbsk_inview', state.inView); state.page = 1; renderTable(); }; }
   $('status-close').onclick = () => $('status').classList.remove('show');
   $('theme-btn').onclick = () => { setTheme(!document.body.classList.contains('light')); renderTable(); };
   let t; $('search').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { state.query = e.target.value; state.page = 1; refresh({ fit: true }); }, 180); });
