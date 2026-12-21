@@ -130,7 +130,7 @@ const call = async body => { const r = await fetch(API, {method:"POST", headers:
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}} };
 const fmtD = s => { const [y,m,d] = s.split("-"); return `${+d}. ${+m}. ${y}`; };
 const fmtT = s => { if(!s) return ""; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h ? `${h} h ${m} min` : `${m} min`; };
-let me = null, all = [];
+let me = null, all = [], loaded = false;
 const isAdm = () => !!(me && me.creator && store.get("mlive_admin") !== "0");
 try { me = JSON.parse(store.get("mlive_me") || "null"); } catch(e) {}
 
@@ -149,6 +149,7 @@ function who() {
 }
 
 function draw() {
+  if (!loaded) return;
   const s = document.getElementById("q").value.trim().toLowerCase();
   const list = all.filter(v => (!s || v.title.toLowerCase().includes(s)) && (isAdm() || !v.hidden));
   document.getElementById("count").textContent = `${list.length} videí`;
@@ -216,8 +217,9 @@ document.getElementById("q").addEventListener("input", draw);
   live(); setInterval(live, 20000);
   applyMode();
   const r = await call({action:"list", session: me?.session});
-  all = r.data.videos || [];
-  draw();
+  all = r.data.videos || []; loaded = true;
+  if (!r.ok) document.getElementById("grid").innerHTML = '<div class="empty">Nepodarilo sa načítať videá – obnov stránku.</div>';
+  else draw();
   const pg = r.data.progress, pe = document.getElementById("prog");
   if (pg) {
     let when = "postupne v najbližších dňoch";
