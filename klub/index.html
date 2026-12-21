@@ -72,7 +72,7 @@ body.blur .th::after{content:"";position:absolute;inset:0;backdrop-filter:blur(1
 <body>
 <div id="age" style="position:fixed;inset:0;z-index:100;background:#070f26;display:none;place-items:center;text-align:center;padding:24px">
   <div style="max-width:520px">
-    <div style="font-family:'Red Hat Display',system-ui;font-weight:800;font-size:32px">Martin <span style="color:#ff424d">Live</span></div>
+    <div style="font-family:'Red Hat Display',system-ui;font-weight:800;font-size:32px">Martin <span style="color:#ff424d">Bezuch</span></div>
     <p style="font-size:18px;margin:18px 0 6px">Obsah tejto stránky je určený pre dospelých.</p>
     <p style="font-size:18px;color:#9aa6c4;margin:0 0 22px">Máš viac ako 18 rokov?</p>
     <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
@@ -344,7 +344,7 @@ async function admin(action = "live_admin", extra = {}) {
   document.getElementById("a_key").textContent = d.stream_key;
   document.getElementById("a_status").innerHTML = d.status === "active" ? '<b class="ok">● vysiela sa</b>' : "čaká na signál";
   document.getElementById("a_title").value = d.title;
-  document.getElementById("a_drophint").textContent = d.drop_pending ? "⏳ Odpojenie čaká: v aplikácii daj Stop, počkaj ~1 minútu a daj Start – potom pôjdeš už len na Martin Live." : (d.saved||[]).length && !(d.targets||[]).length ? "Ostatné platformy sú odpojené. Tlačidlom ich zapneš znova (keď práve nevysielaš)." : "";
+  document.getElementById("a_drophint").textContent = d.drop_pending ? "⏳ Odpojenie čaká: v aplikácii daj Stop, počkaj ~1 minútu a daj Start – potom pôjdeš už len na martinbezuch.sk." : (d.saved||[]).length && !(d.targets||[]).length ? "Ostatné platformy sú odpojené. Tlačidlom ich zapneš znova (keď práve nevysielaš)." : "";
   document.getElementById("a_public").checked = d.public;
   const names = [["kick","Kick"],["facebook","Facebook"]];
   document.getElementById("targets").innerHTML = names.map(([n,l]) => {
