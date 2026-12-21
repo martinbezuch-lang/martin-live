@@ -67,9 +67,10 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 body.blur .th::after{content:"";position:absolute;inset:0;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(7,15,38,.25)}.th .lock,.th .dur{z-index:2}
 .th{overflow:hidden}
-.joinbox{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;background:linear-gradient(90deg,rgba(255,66,77,.18),rgba(15,29,66,.7));border:1px solid rgba(255,66,77,.45);border-radius:14px;padding:14px 18px;margin-bottom:18px}
-.joinbox .jt{flex:1 1 320px}.joinbox .jt b{display:block;font-size:18px}.joinbox .jt span{color:var(--mut);font-size:15px}
-.jtip{flex-basis:100%;font-size:14px;color:var(--mut)}.jtip summary{cursor:pointer;color:var(--ink);font-weight:600}.jtip p{margin:8px 0}
+.joinbox{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:rgba(15,29,66,.55);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:16px}
+.joinbox .jt{flex:1 1 300px;font-size:15px}.joinbox .jt b{font-size:15px;margin-right:6px}.joinbox .jt span{color:var(--mut)}
+#joinbtn{text-decoration:none;background:transparent;border:1px solid var(--acc);color:var(--ink);min-height:38px;padding:6px 14px;font-size:14px}#joinbtn:hover{background:rgba(255,66,77,.15)}
+.jtip{flex-basis:100%;font-size:13.5px;color:var(--mut)}.jtip summary{cursor:pointer;color:var(--ink);font-weight:600}.jtip p{margin:8px 0}
 </style>
 <script>try{if(localStorage.getItem("mb_noc")==="1")document.documentElement.classList.add("noc")}catch(e){}</script>
 
@@ -184,7 +185,7 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
   </section>
   <div id="join" hidden class="joinbox">
     <div class="jt"><b>🔓 Odomkni všetky vlogy</b><span>Staň sa mojím patrónom a uvidíš celý archív aj živé vysielania.</span></div>
-    <a class="btn pat" id="joinbtn" href="https://www.patreon.com/martinbezuch/membership" target="_blank" rel="noopener">Kúpiť členstvo na Patreone</a>
+    <a class="btn" id="joinbtn" href="https://www.patreon.com/martinbezuch/membership" target="_blank" rel="noopener">Kúpiť členstvo na Patreone</a>
     <details class="jtip"><summary>💡 Tip: ako zaplatiť najmenej</summary>
       <p>Členstvo kupuj <b>v prehliadači</b> (Safari, Chrome) na stránke patreon.com, <b>nie v aplikácii Patreon na iPhone</b>. V aplikácii sa platí cez App Store, ktorý si účtuje vlastný poplatok, takže cez web je členstvo lacnejšie.</p>
       <p>Ak sa ti po kliknutí otvorí aplikácia Patreon, zavri ju, <b>podrž prst na tlačidle vyššie</b> a vyber <b>„Otvoriť v Safari“</b> – alebo si skopíruj odkaz: <button class="btn sm" id="joincopy" type="button">Kopírovať odkaz</button></p>
