@@ -57,7 +57,7 @@ body.blur .th::after{content:"";position:absolute;inset:0;backdrop-filter:blur(1
     <div><b>📼 Záznamy</b><br><span class="mut">Po skončení sa záznam automaticky objaví v Klube medzi živými vysielaniami.</span></div>
   </div>
   <p class="mut" style="margin-top:18px">Naživo ma nájdeš aj na <a href="https://kick.com/martinbezuchsk" target="_blank" rel="noopener">Kicku</a>, <a href="https://www.twitch.tv/martinbezuch" target="_blank" rel="noopener">Twitchi</a>, <a href="https://www.facebook.com/Bezuchman" target="_blank" rel="noopener">Facebooku</a> a <a href="https://www.tiktok.com/@martin.bezuch" target="_blank" rel="noopener">TikToku</a>.</p>
-  <h2 style="margin-top:34px">Posledné živé vysielania</h2>
+  <h2 style="margin-top:34px">Archív živých vysielaní</h2>
   <div class="grid" id="rec"><div class="mut">Načítavam…</div></div>
   <p style="margin-top:16px"><a class="btn" href="../klub/">Všetky záznamy v Klube →</a></p>
 </main>
@@ -78,7 +78,7 @@ async function live() {
   document.getElementById("dot").classList.toggle("on", now);
   document.getElementById("st").textContent = now ? "NAŽIVO · " + (r.data.title || "") : "Momentálne nie som naživo";
   const pl = document.getElementById("pl");
-  if (!now) { pl.innerHTML = '<div class="gate"><div><p style="font-size:19px;margin:0 0 8px">Teraz neprebieha žiadne vysielanie.</p><p class="mut" style="margin:0">Nechaj stránku otvorenú – keď začnem, spustí sa sama.<br>Medzitým si pozri záznamy nižšie.</p></div></div>'; return; }
+  if (!now) { pl.innerHTML = '<p class="mut" style="margin:0">Keď začnem vysielať, prehrávač sa tu objaví sám – stránku stačí nechať otvorenú.</p>'; return; }
   const p = await call({action:"play_live", session: me?.session});
   if (p.ok) { const t = p.data.tokens;
     pl.innerHTML = `<mux-player playback-id="${esc(p.data.playback_id)}" playback-token="${esc(t.playback)}" thumbnail-token="${esc(t.thumbnail)}" storyboard-token="${esc(t.storyboard)}" stream-type="ll-live" autoplay="muted" accent-color="#ff424d"></mux-player>`;
