@@ -61,7 +61,7 @@ html.noc .tile{background:rgba(28,16,12,.62)}
 @media (max-width:820px){
  .hero{position:relative;min-height:100svh !important;display:block}
  .bg.st,.st:not(:first-child){position:absolute !important;inset:0 !important;height:auto !important;min-height:0 !important;background-position:78% bottom !important}
- .bg.st[style*="s1-den-sam"]{background-position:center bottom !important}
+ .bg.st[style*="s1-den-sam"],.bg.st.m916{background-position:center bottom !important}
  .bg.st[style*="s1-den-sam"]{background-image:url(img/m1-den-sam.jpg) !important}
  .bg::after{display:none}
  .hero::before{display:block !important;z-index:1;background:linear-gradient(180deg,rgba(7,15,38,.6) 0%,rgba(7,15,38,0) 30%) !important}
@@ -119,8 +119,14 @@ html.noc .tile{background:rgba(28,16,12,.62)}
 </section>
 <script>
 { // príbeh: sám → so spoločnosťou → západ slnka → drinky
+  const MOB = matchMedia("(max-width:820px)").matches;
+  if (MOB) { // mobil: vlastný príbeh 9:16
+    const old = [...document.querySelectorAll(".st")], par = old[0].parentNode, ref = old[0];
+    for (let i = 1; i <= 8; i++) { const e = document.createElement("div"); e.className = "bg st m916" + (i === 1 ? " on" : ""); e.dataset.src = "img/m" + i + ".jpg"; par.insertBefore(e, ref); }
+    old.forEach(e => e.remove());
+  }
   const b = document.getElementById("modebtn"), h = document.documentElement, st = [...document.querySelectorAll(".st")];
-  const txt = ["😢 Martin je sám – pridaj mu spoločnosť", "🙈 Vyzleč Martina do naha", "🥵 Martinovi je teplo – daj mu západ slnka", "😢 Martin je opäť sám – pridaj mu spoločnosť", "⏰ Presuň Martina o pár hodín neskôr", "☀️ Vráť Martina na začiatok"];
+  const txt = MOB ? ["😎 Pláž je prázdna – pridaj ľudí", "😢 Martin je stále sám – pridaj mu spoločnosť", "🙈 Vyzleč Martina do naha", "😳 Kam sa to pozerajú?", "🌙 Presuň Martina do noci", "😢 Martin je opäť sám – pridaj mu spoločnosť", "⏰ Presuň Martina o pár hodín neskôr", "☀️ Vráť Martina na začiatok"] : ["😢 Martin je sám – pridaj mu spoločnosť", "🙈 Vyzleč Martina do naha", "🥵 Martinovi je teplo – daj mu západ slnka", "😢 Martin je opäť sám – pridaj mu spoločnosť", "⏰ Presuň Martina o pár hodín neskôr", "☀️ Vráť Martina na začiatok"];
   st.forEach(d => { if (d.dataset.src) { const i = new Image(); i.src = d.dataset.src; d.style.backgroundImage = "url(" + d.dataset.src + ")"; } });
   // sviatky: na pár dní je prvá fotka sviatočná (náhľad: ?sviatok=mikulas|vianoce|stedry|silvester|valentin|cinsky|velkanoc|songkran|halloween|loykrathong)
   const d = new Date(), y = d.getFullYear(), md = (d.getMonth() + 1) * 100 + d.getDate(), q = new URLSearchParams(location.search).get("sviatok");
@@ -147,7 +153,7 @@ html.noc .tile{background:rgba(28,16,12,.62)}
   };
   let sv = q ? SV[q] : Object.values(SV).find(x => x.on);
   if (sv) sv = { ...sv, img: "img/" + sv.img + ".jpg" };
-  const nocOd = sv ? 4 : 3;
+  const nocOd = (MOB ? 5 : 3) + (sv ? 1 : 0);
   if (sv) { const e = document.createElement("div"); e.className = "bg st"; e.style.backgroundImage = "url(" + sv.img + ")";
     st[0].parentNode.insertBefore(e, st[0]); st.unshift(e); txt.unshift(sv.t); }
   let k = 0;
