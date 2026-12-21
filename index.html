@@ -89,6 +89,7 @@ html.noc .tile{background:rgba(28,16,12,.62)}
   <div class="bg st" data-src="img/s2b-den-bez.jpg"></div>
   <div class="bg st" data-src="img/s3-vecer-sam.jpg"></div>
   <div class="bg st" data-src="img/s4-vecer-spolu.jpg"></div>
+  <div class="bg st" data-src="img/s5-rano.jpg"></div>
   <button id="modebtn" type="button"></button>
   <div class="in">
     <h1>Martin <span>Bezuch</span></h1>
@@ -105,7 +106,7 @@ html.noc .tile{background:rgba(28,16,12,.62)}
 <script>
 { // príbeh: sám → so spoločnosťou → západ slnka → drinky
   const b = document.getElementById("modebtn"), h = document.documentElement, st = [...document.querySelectorAll(".st")];
-  const txt = ["😢 Martin je sám – pridaj mu spoločnosť", "🙈 Vyzleč Martina do naha", "🥵 Martinovi je teplo – daj mu západ slnka", "😢 Martin je opäť sám – pridaj mu spoločnosť", "☀️ Vráť Martina na začiatok"];
+  const txt = ["😢 Martin je sám – pridaj mu spoločnosť", "🙈 Vyzleč Martina do naha", "🥵 Martinovi je teplo – daj mu západ slnka", "😢 Martin je opäť sám – pridaj mu spoločnosť", "⏰ Presuň Martina o pár hodín neskôr", "☀️ Vráť Martina na začiatok"];
   st.forEach(d => { if (d.dataset.src) { const i = new Image(); i.src = d.dataset.src; d.style.backgroundImage = "url(" + d.dataset.src + ")"; } });
   // sviatky: na pár dní je prvá fotka sviatočná (náhľad: ?sviatok=mikulas|vianoce|stedry|silvester|valentin|cinsky|velkanoc|songkran|halloween|loykrathong)
   const d = new Date(), y = d.getFullYear(), md = (d.getMonth() + 1) * 100 + d.getDate(), q = new URLSearchParams(location.search).get("sviatok");
