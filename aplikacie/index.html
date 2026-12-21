@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplikácie – Martin Bezuch</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../img/common.css">
+<style>
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:22px}
+.app{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:10px;align-content:start}
+.app h2{font-size:24px}.app .url{color:var(--acc);font-weight:600;font-size:15px}
+.app p{margin:0;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="top"><a class="logo" href="../">Martin <span>Bezuch</span></a>
+  <nav class="nav"><a href="../klub/">🔒 Klub</a><a href="../nazivo/">🔴 Naživo</a><a href="../mapa/">🗺 Mapa</a><a class="on" href="./">📱 Aplikácie</a></nav></div>
+<main>
+  <h1 style="font-size:clamp(30px,5vw,44px)">Moje aplikácie</h1>
+  <p class="mut">Weby a aplikácie, ktoré som vytvoril. Všetky sú zadarmo.</p>
+  <div class="apps">
+    <div class="app"><h2>🗺 BezuchMapa</h2><div class="url">martinbezuch.sk/mapa</div>
+      <p>Interaktívna mapa vyše 1 200 miest z mojich videí – ubytovanie, jedlo, pláže aj pamiatky. Filtrovanie podľa krajiny, mesta a kategórie, odkaz priamo na miesto vo videu.</p>
+      <a class="btn pat" href="../mapa/">Otvoriť mapu</a></div>
+    <div class="app"><h2>🧠 Porovnaj sa</h2><div class="url">porovnajsa.sk</div>
+      <p>25 bezplatných testov mozgu – reakcia, pamäť, vnímanie – a športové rebríčky. Porovnaj sa s ostatnými podľa veku, pohlavia a krajiny.</p>
+      <a class="btn pat" href="https://porovnajsa.sk" target="_blank" rel="noopener">Otvoriť porovnajsa.sk</a></div>
+    <div class="app"><h2>⏱ Stretnime sa</h2><div class="url">stretnimesa.app</div>
+      <p>Aplikácia, ktorá stráži dochvíľnosť na stretnutiach. Vytvoríš stretnutie, pošleš odkaz a GPS check-in ukáže, kto prišiel načas a kto meškal.</p>
+      <a class="btn pat" href="https://stretnimesa.app" target="_blank" rel="noopener">Otvoriť stretnimesa.app</a></div>
+  </div>
+</main>
+</body>
+</html>
