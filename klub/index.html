@@ -71,6 +71,7 @@ body.blur .th::after{content:"";position:absolute;inset:0;backdrop-filter:blur(1
 .joinbox .jt{flex:1 1 300px;font-size:15px}.joinbox .jt b{font-size:15px;margin-right:6px}.joinbox .jt span{color:var(--mut)}
 #joinbtn{text-decoration:none;background:transparent;border:1px solid var(--acc);color:var(--ink);min-height:38px;padding:6px 14px;font-size:14px}#joinbtn:hover{background:rgba(255,66,77,.15)}
 .jtip{flex-basis:100%;font-size:13.5px;color:var(--mut)}.jtip summary{cursor:pointer;color:var(--ink);font-weight:600}.jtip p{margin:8px 0}
+#join[hidden]{display:none}
 </style>
 <script>try{if(localStorage.getItem("mb_noc")==="1")document.documentElement.classList.add("noc")}catch(e){}</script>
 
@@ -179,18 +180,11 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
   <section class="hero">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between">
       <h1>Archív vlogov pre patrónov</h1>
-      <button class="btn" id="tvbtn" style="border:1px solid var(--line)">📺 Ako pozerať videá na telke</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" id="join" hidden href="https://www.patreon.com/martinbezuch/membership" target="_blank" rel="noopener" style="border:1px solid var(--acc);text-decoration:none">Kúpiť členstvo na Patreone</a>
+<button class="btn" id="tvbtn" style="border:1px solid var(--line)">📺 Ako pozerať videá na telke</button></div>
     </div>
     <p id="sub" style="max-width:none">Všetky vlogy na jednom mieste. Prihlás sa svojím Patreon účtom a uvidíš všetko.</p>
   </section>
-  <div id="join" hidden class="joinbox">
-    <div class="jt"><b>🔓 Odomkni všetky vlogy</b><span>Staň sa mojím patrónom a uvidíš celý archív aj živé vysielania.</span></div>
-    <a class="btn" id="joinbtn" href="https://www.patreon.com/martinbezuch/membership" target="_blank" rel="noopener">Kúpiť členstvo na Patreone</a>
-    <details class="jtip"><summary>💡 Tip: ako zaplatiť najmenej</summary>
-      <p>Členstvo kupuj <b>v prehliadači</b> (Safari, Chrome) na stránke patreon.com, <b>nie v aplikácii Patreon na iPhone</b>. V aplikácii sa platí cez App Store, ktorý si účtuje vlastný poplatok, takže cez web je členstvo lacnejšie.</p>
-      <p>Ak sa ti po kliknutí otvorí aplikácia Patreon, zavri ju, <b>podrž prst na tlačidle vyššie</b> a vyber <b>„Otvoriť v Safari“</b> – alebo si skopíruj odkaz: <button class="btn sm" id="joincopy" type="button">Kopírovať odkaz</button></p>
-    </details>
-  </div>
   <div id="prog" hidden style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:18px"></div>
   <div class="tools"><input type="search" id="q" placeholder="Hľadať video…" aria-label="Hľadať">
     <select id="sort" aria-label="Zoradiť"><option value="new">Najnovšie</option><option value="old">Najstaršie</option><option value="pop">Najobľúbenejšie</option></select>
@@ -340,7 +334,6 @@ document.getElementById("p_add").onclick = async () => {
   } catch (e) { out.textContent = "Nepodarilo sa: " + e.message; }
   b.disabled = false;
 };
-document.getElementById("joincopy").onclick = async e => { try { await navigator.clipboard.writeText("https://www.patreon.com/martinbezuch/membership"); e.target.textContent = "Skopírované ✓"; } catch (_) { prompt("Skopíruj odkaz:", "https://www.patreon.com/martinbezuch/membership"); } };
 document.getElementById("dx").onclick = () => { document.getElementById("dlg").close(); };
 document.getElementById("dlg").addEventListener("close", () => { document.getElementById("player").innerHTML = ""; });
 document.getElementById("q").addEventListener("input", draw);
