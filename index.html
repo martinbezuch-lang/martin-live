@@ -55,6 +55,9 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 .tg b{display:block;margin-bottom:6px}
 .hint{color:var(--mut);font-size:14px}
 .ok{color:#3ddc84}
+.cw{display:grid;gap:6px}.cw.hid .card{opacity:.45}.hb{justify-self:start}
+.adminbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:24px}.adminbox h2{font-size:20px;margin-bottom:12px}
+.adminbox input{width:100%;font:inherit;font-size:16px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#0b1633;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -83,7 +86,18 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
     </div>
     <h3>Súčasne vysielať aj na</h3>
     <div class="adm" id="targets"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pat" id="a_drop">Odpojiť ostatné platformy</button><button class="btn" id="a_restore">Znova zapnúť uložené platformy</button></div>
+    <p class="hint" id="a_drophint"></p>
     <p class="hint">Stream key z Kicku nájdeš v kick.com → Creator Dashboard → Settings → Stream URL &amp; Key. Facebook: facebook.com/live/producer → Streamovací softvér (zapni trvalý kľúč). Prázdne polia = vypnúť.</p>
+  </section>
+  <section id="guest" hidden class="adminbox">
+    <h2>Pozvánka pre hosťa</h2>
+    <div class="adm">
+      <div><label for="g_name">Meno hosťa</label><input id="g_name" placeholder="napr. Peter"></div>
+      <div><label for="g_days">Platnosť (dní)</label><input id="g_days" type="number" min="1" max="30" value="3"></div>
+      <div><button class="btn pat" id="g_make">Vytvoriť odkaz</button></div>
+    </div>
+    <div id="g_out"></div>
   </section>
   <section class="hero">
     <h1>Archív vlogov pre patrónov</h1>
@@ -115,7 +129,7 @@ async function login() {
 function logout(){ me=null; store.set("mlive_me", null); who(); }
 function who() {
   const w = document.getElementById("who");
-  if (me) { w.innerHTML = `<span>${esc(me.name)}${me.member ? " · patrón ✓" : ""}</span><button class="btn" id="lo">Odhlásiť</button>`; document.getElementById("lo").onclick = logout; }
+  if (me) { w.innerHTML = `<span>${esc(me.name)}${me.guest ? " · hosťovský prístup" : me.member ? " · patrón ✓" : ""}</span><button class="btn" id="lo">Odhlásiť</button>`; document.getElementById("lo").onclick = logout; }
   else { w.innerHTML = `<button class="btn pat" id="li">Prihlásiť cez Patreon</button>`; document.getElementById("li").onclick = login; }
 }
 
@@ -123,14 +137,15 @@ function draw() {
   const s = document.getElementById("q").value.trim().toLowerCase();
   const list = all.filter(v => !s || v.title.toLowerCase().includes(s));
   document.getElementById("count").textContent = `${list.length} videí`;
-  document.getElementById("grid").innerHTML = list.length ? list.map(v => `
+  const adm = me && me.creator;
+  document.getElementById("grid").innerHTML = list.length ? list.map(v => `<div class="cw${v.hidden ? " hid" : ""}">
     <button class="card" data-id="${esc(v.id)}">
       <div class="th" style="background-image:url('${esc(v.thumb||"")}')">
         ${v.visibility!=="public" && !(me&&me.member) ? '<span class="lock">Pre patrónov</span>' : ""}
         ${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}
       </div>
-      <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}</div></div>
-    </button>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
+      <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}${v.hidden ? " · <b>skryté</b>" : ""}</div></div>
+    </button>${adm ? `<button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
 }
 
 async function open(id) {
@@ -154,12 +169,18 @@ async function open(id) {
   }
 }
 
-document.getElementById("grid").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) open(c.dataset.id); });
+document.getElementById("grid").addEventListener("click", async e => {
+  const hb = e.target.closest("[data-hide]");
+  if (hb) { hb.disabled = true; await call({action:"video_admin", session: me.session, id: hb.dataset.hide, hidden: hb.dataset.h === "1"});
+    const v = all.find(x => x.id === hb.dataset.hide); if (v) v.hidden = hb.dataset.h === "1"; draw(); return; }
+  const c = e.target.closest(".card"); if (c) open(c.dataset.id); });
 document.getElementById("dx").onclick = () => { document.getElementById("dlg").close(); };
 document.getElementById("dlg").addEventListener("close", () => { document.getElementById("player").innerHTML = ""; });
 document.getElementById("q").addEventListener("input", draw);
 
 (async () => {
+  const gq = new URLSearchParams(location.search).get("guest");
+  if (gq) { me = {session: gq, name: "Hosť", member: true, guest: true}; store.set("mlive_me", JSON.stringify(me)); history.replaceState(null, "", location.pathname); }
   const code = new URLSearchParams(location.search).get("code");
   if (code) {
     history.replaceState(null, "", location.pathname);
@@ -171,7 +192,7 @@ document.getElementById("q").addEventListener("input", draw);
   who();
   live(); setInterval(live, 20000);
   if (me && me.creator) admin();
-  const r = await call({action:"list"});
+  const r = await call({action:"list", session: me?.session});
   all = r.data.videos || [];
   draw();
 })();
@@ -200,7 +221,7 @@ async function live() {
 
 // ---------- ADMIN (len tvorca) ----------
 async function admin(action = "live_admin", extra = {}) {
-  const sec = document.getElementById("admin"); sec.hidden = false;
+  const sec = document.getElementById("admin"); sec.hidden = false; document.getElementById("guest").hidden = false;
   const r = await call({action, session: me.session, ...extra});
   if (!r.ok) { document.getElementById("a_status").textContent = "Chyba: " + (r.data.error || r.status); return; }
   const d = r.data;
@@ -208,6 +229,7 @@ async function admin(action = "live_admin", extra = {}) {
   document.getElementById("a_key").textContent = d.stream_key;
   document.getElementById("a_status").innerHTML = d.status === "active" ? '<b class="ok">● vysiela sa</b>' : "čaká na signál";
   document.getElementById("a_title").value = d.title;
+  document.getElementById("a_drophint").textContent = d.drop_pending ? "⏳ Odpojenie čaká: v aplikácii daj Stop, počkaj ~1 minútu a daj Start – potom pôjdeš už len na Martin Live." : (d.saved||[]).length && !(d.targets||[]).length ? "Ostatné platformy sú odpojené. Tlačidlom ich zapneš znova (keď práve nevysielaš)." : "";
   document.getElementById("a_public").checked = d.public;
   const names = [["kick","Kick"],["facebook","Facebook"]];
   document.getElementById("targets").innerHTML = names.map(([n,l]) => {
@@ -225,8 +247,19 @@ document.getElementById("admin").addEventListener("click", async e => {
   if (b.dataset.t) { const n = b.dataset.t; b.disabled = true;
     await admin("live_admin_targets", {name:n, url: document.getElementById("u_"+n).value, key: document.getElementById("k_"+n).value});
     alert_("Uložené"); return; }
+  if (b.id === "a_drop") { b.disabled = true; await admin("live_admin_drop"); b.disabled = false; return; }
+  if (b.id === "a_restore") { b.disabled = true; const r = await admin("live_admin_restore"); b.disabled = false; alert_("Hotovo"); return; }
   if (b.dataset.off) { await admin("live_admin_targets", {name:b.dataset.off}); alert_("Vypnuté"); }
 });
+
+document.getElementById("g_make").onclick = async () => {
+  const r = await call({action:"guest_create", session: me.session, name: document.getElementById("g_name").value, days: document.getElementById("g_days").value});
+  const o = document.getElementById("g_out");
+  if (!r.ok) { o.textContent = "Chyba: " + (r.data.error || ""); return; }
+  o.innerHTML = `<label style="display:block;color:var(--mut);font-size:14px;margin:10px 0 4px">Pošli tento odkaz (platí ${r.data.days} dní):</label><div class="key" id="g_url"></div><button class="btn sm" id="g_copy">Kopírovať</button>`;
+  document.getElementById("g_url").textContent = r.data.url;
+  document.getElementById("g_copy").onclick = async e => { try { await navigator.clipboard.writeText(r.data.url); e.target.textContent = "Skopírované ✓"; } catch(_){} };
+};
 
 function alert_(m){ const d=document.createElement("div"); d.textContent=m; d.style.cssText="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#22325e;padding:10px 16px;border-radius:8px"; document.body.append(d); setTimeout(()=>d.remove(),5000); }
 }
