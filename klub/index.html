@@ -149,6 +149,10 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
     <div class="livebar"><span class="dot"></span> NAŽIVO · <span id="ltitle"></span></div>
     <div id="lplayer"></div>
   </section>
+  <section id="msgs" hidden class="adminbox">
+    <h2>✉️ Správy z webu <span id="m_cnt"></span></h2>
+    <div id="m_list" class="hint">Načítavam…</div>
+  </section>
   <section id="admin" hidden>
     <h2>Live – nastavenie (vidíš len ty)</h2>
     <div class="adm">
@@ -451,10 +455,28 @@ function applyMode() {
   const on = isAdm();
   document.getElementById("admin").hidden = !on;
   document.getElementById("guest").hidden = !on;
+  document.getElementById("msgs").hidden = !on;
+  if (on && !window._msgsLoaded) { window._msgsLoaded = true; loadMsgs(); }
   document.getElementById("patadd").hidden = !on;
   document.getElementById("join").hidden = !!(me && me.member && !me.guest) && !(me.creator && !on);
   if (on && !adminLoaded) { adminLoaded = true; admin(); }
   draw();
+}
+async function loadMsgs() {
+  const r = await call({action:"msg_list", session: me.session});
+  const box = document.getElementById("m_list");
+  if (!r.ok) { box.textContent = "Chyba: " + (r.data.error || ""); return; }
+  const L = r.data.msgs || [], nw = L.filter(x => !x.is_read).length;
+  document.getElementById("m_cnt").textContent = L.length ? `(${nw} nových z ${L.length})` : "";
+  box.innerHTML = L.length ? L.map(x => {
+    const link = x.contact_type === "email" ? `mailto:${esc(x.contact)}` : `https://wa.me/${esc(x.contact.replace(/[^\d]/g, ""))}`;
+    return `<div class="card" style="padding:10px 12px;margin:8px 0;${x.is_read ? "opacity:.6" : "border-color:#ff424d"}">
+      <div><b>${esc(x.topic || "Bez témy")}</b> · ${new Date(x.created_at).toLocaleString("sk-SK")}</div>
+      <div>${esc(x.name || "")} <a href="${link}" target="_blank" rel="noopener">${x.contact_type === "email" ? "✉️" : "💬"} ${esc(x.contact)}</a></div>
+      <div style="white-space:pre-wrap;margin:6px 0">${esc(x.message)}</div>
+      <button class="btn sm" data-mread="${x.id}" data-r="${x.is_read ? 0 : 1}">${x.is_read ? "Označiť ako nové" : "✓ Vybavené"}</button></div>`;
+  }).join("") : "Zatiaľ žiadne správy.";
+  box.querySelectorAll("[data-mread]").forEach(b => b.onclick = async () => { await call({action:"msg_read", session: me.session, id: +b.dataset.mread, read: b.dataset.r === "1"}); loadMsgs(); });
 }
 async function admin(action = "live_admin", extra = {}) {
   if (!isAdm()) return;
