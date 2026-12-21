@@ -6,13 +6,15 @@
 <title>Martin Bezuch – cestovateľský vloger</title>
 <meta name="description" content="Martin Bezuch – slovenský cestovateľský vloger. Mapa miest z videí, klub pre patrónov, živé vysielania a aplikácie.">
 <meta property="og:title" content="Martin Bezuch – cestovateľský vloger">
-<meta property="og:image" content="https://martinbezuch.sk/img/uvod.jpg">
+<meta property="og:image" content="https://martinbezuch.sk/img/plaz1.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="img/common.css">
 <style>
-.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;background:#000 url(img/uvod.jpg) 60% 30%/cover no-repeat}
-.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,15,38,.15) 0%,rgba(7,15,38,.35) 45%,rgba(7,15,38,.95) 100%)}
-.in{position:relative;width:100%;max-width:1100px;margin:0 auto;padding:24px 20px 48px}
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;background:#000}
+.bg{position:absolute;inset:0;background:center 35%/cover no-repeat;opacity:0;transition:opacity 2s ease}.bg.on{opacity:1}
+@media (max-aspect-ratio:1/1){.bg{background-position:72% 35%}}
+.hero::before{z-index:1;content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,15,38,.15) 0%,rgba(7,15,38,.35) 45%,rgba(7,15,38,.95) 100%)}
+.in{position:relative;z-index:2;width:100%;max-width:1100px;margin:0 auto;padding:24px 20px 48px}
 .hero h1{font-size:clamp(40px,8vw,80px)}.hero h1 span{color:var(--acc)}
 .hero p{font-size:clamp(17px,2.2vw,21px);max-width:46ch;margin:12px 0 26px;color:#dfe5f3}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
@@ -35,6 +37,7 @@
 }
 </script>
 <section class="hero">
+  <div class="bg on" style="background-image:url(img/plaz1.jpg)"></div>
   <div class="in">
     <h1>Martin <span>Bezuch</span></h1>
     <p>Slovenský cestovateľský vloger. Točím svet tak, ako ho naozaj vidím – pláže, mestá, ľudí aj nočný život. Momentálne žijem na Madagaskare.</p>
@@ -47,5 +50,17 @@
     <div class="soc"><a href="https://www.youtube.com/@MartinBezuchSK" target="_blank" rel="noopener">YouTube</a><a href="https://www.facebook.com/Bezuchman" target="_blank" rel="noopener">Facebook</a><a href="https://www.instagram.com/martinbezuchsk/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@martin.bezuch" target="_blank" rel="noopener">TikTok</a><a href="https://kick.com/martinbezuchsk" target="_blank" rel="noopener">Kick</a><a href="https://www.twitch.tv/martinbezuch" target="_blank" rel="noopener">Twitch</a></div>
   </div>
 </section>
+<script>
+{ // striedanie fotiek na pozadí každých 10 s
+  const hero = document.querySelector(".hero"), first = hero.querySelector(".bg");
+  const imgs = [2,3,4,5,6].map(n => "img/plaz" + n + ".jpg");
+  const all = [first];
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    imgs.forEach(src => { const d = document.createElement("div"); d.className = "bg"; d.style.backgroundImage = "url(" + src + ")"; hero.insertBefore(d, hero.querySelector(".in")); all.push(d); });
+    let i = 0;
+    setInterval(() => { if (document.hidden) return; all[i].classList.remove("on"); i = (i + 1) % all.length; all[i].classList.add("on"); }, 10000);
+  }
+}
+</script>
 </body>
 </html>
