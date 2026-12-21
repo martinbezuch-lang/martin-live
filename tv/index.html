@@ -40,6 +40,8 @@ h2.row{font-size:30px;margin:22px 0 14px}
 .qr{background:#fff;padding:14px;border-radius:14px;width:300px;height:300px}
 .mut{color:var(--mut)}
 #msg{position:fixed;left:50%;top:30px;transform:translateX(-50%);background:#1b2b57;padding:14px 26px;border-radius:12px;display:none;z-index:20}
+body.blur .th::after{content:"";position:absolute;inset:0;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(7,15,38,.25)}.th .lock,.th .dur{z-index:2}
+.th{overflow:hidden}
 </style>
 </head>
 <body>
@@ -110,6 +112,7 @@ async function load() {
   const r = await call({action:"list", session: me?.session});
   if (r.status === 401) { me = null; store.set("mlive_tvme", null); }
   all = (r.data.videos || []).filter(v => !v.hidden);
+  document.body.classList.toggle("blur", !!r.data.blur);
   const g = document.getElementById("grid");
   g.innerHTML = all.length ? all.map((v, i) => `<button class="card f" data-i="${i}">
     <div class="th" style="background-image:url('${esc(v.thumb || "")}')">${canPlay(v) ? "" : '<span class="lock">🔒 Pre patrónov</span>'}${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}</div>

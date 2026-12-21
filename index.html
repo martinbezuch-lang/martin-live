@@ -64,6 +64,8 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 .adminbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:24px}.adminbox h2{font-size:20px;margin-bottom:12px}
 .adminbox input{width:100%;font:inherit;font-size:16px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#0b1633;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+body.blur .th::after{content:"";position:absolute;inset:0;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(7,15,38,.25)}.th .lock,.th .dur{z-index:2}
+.th{overflow:hidden}
 </style>
 </head>
 <body>
@@ -268,6 +270,7 @@ document.getElementById("chips").addEventListener("click", e => { const c = e.ta
   applyMode();
   const r = await call({action:"list", session: me?.session});
   all = r.data.videos || []; loaded = true;
+  document.body.classList.toggle("blur", !!r.data.blur);
   if (!r.ok) document.getElementById("grid").innerHTML = '<div class="empty">Nepodarilo sa načítať videá – obnov stránku.</div>';
   else draw();
   const pg = r.data.progress, pe = document.getElementById("prog");
