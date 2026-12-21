@@ -129,6 +129,22 @@ body.blur .th::after{content:"";position:absolute;inset:0;backdrop-filter:blur(1
     </div>
     <div id="g_out"></div>
   </section>
+  <section id="patadd" hidden class="adminbox">
+    <h2>Pridať video z Patreonu</h2>
+    <p class="hint">Video nahraj na Patreon (zadarmo). Potom sem vlož odkaz na ten príspevok – v Klube sa objaví kartička, ktorá ho otvorí na Patreone.</p>
+    <div class="adm">
+      <div><label for="p_url">Odkaz na príspevok na Patreone</label><input id="p_url" placeholder="https://www.patreon.com/posts/..."></div>
+      <div><label for="p_title">Názov</label><input id="p_title" maxlength="200"></div>
+      <div><label for="p_thumb">Náhľad (obrázok)</label><input id="p_thumb" type="file" accept="image/*"></div>
+      <div><label for="p_date">Dátum</label><input id="p_date" type="date"></div>
+    </div>
+    <div class="adm" style="margin-top:10px">
+      <div><label for="p_desc">Popis (nepovinné)</label><input id="p_desc"></div>
+      <div><label><input type="checkbox" id="p_pub"> 🌍 Verejné (náhľad vidí každý)</label></div>
+      <div><button class="btn pat" id="p_add">Pridať do Klubu</button></div>
+    </div>
+    <p class="hint" id="p_out"></p>
+  </section>
   <section class="hero">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between">
       <h1>Archív vlogov pre patrónov</h1>
@@ -207,6 +223,7 @@ function draw() {
     <button class="card" data-id="${esc(v.id)}">
       <div class="th" style="background-image:url('${esc(v.thumb||"")}')">
         ${v.visibility!=="public" && !(me&&me.member) ? '<span class="lock">Pre patrónov</span>' : ""}
+        ${v.ext_url ? '<span class="dur">▶ na Patreone</span>' : ""}
         ${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}
       </div>
       <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}${v.hidden ? " · <b>skryté</b>" : ""}${adm && v.views ? ` · 👁 ${v.views.u} (${v.views.t})` : ""}</div></div>
@@ -215,6 +232,7 @@ function draw() {
 
 async function open(id) {
   const v = all.find(x => x.id === id); if (!v) return;
+  if (v.ext_url) { window.open(v.ext_url, "_blank", "noopener"); return; }
   document.getElementById("dt").textContent = v.title;
   document.getElementById("dd").textContent = v.description || "";
   const box = document.getElementById("player");
@@ -250,6 +268,37 @@ document.getElementById("grid").addEventListener("click", async e => {
   if (rb) { const v = all.find(x => x.id === rb.dataset.ren); const t = v && prompt("Nový názov videa:", v.title);
     if (t && t.trim()) { await call({action:"video_admin", session: me.session, id: v.id, title: t.trim()}); v.title = t.trim(); draw(); } return; }
   const c = e.target.closest(".card"); if (c) open(c.dataset.id); });
+// pridanie videa z Patreonu (len admin)
+function thumbB64(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(); img.onload = () => {
+      const w = 640, h = 360, c = document.createElement("canvas"); c.width = w; c.height = h;
+      const k = Math.max(w / img.width, h / img.height), sw = w / k, sh = h / k;
+      c.getContext("2d").drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+      URL.revokeObjectURL(img.src); res(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
+    }; img.onerror = rej; img.src = URL.createObjectURL(file);
+  });
+}
+document.getElementById("p_date").value = new Date().toISOString().slice(0, 10);
+document.getElementById("p_add").onclick = async () => {
+  const out = document.getElementById("p_out"), b = document.getElementById("p_add");
+  const url = document.getElementById("p_url").value.trim(), title = document.getElementById("p_title").value.trim();
+  if (!/^https:\/\/(www\.)?patreon\.com\//i.test(url)) { out.textContent = "Vlož odkaz z patreon.com."; return; }
+  if (!title) { out.textContent = "Doplň názov."; return; }
+  b.disabled = true; out.textContent = "Ukladám…";
+  try {
+    const f = document.getElementById("p_thumb").files[0];
+    const r = await call({ action: "ext_add", session: me.session, url, title,
+      description: document.getElementById("p_desc").value.trim(),
+      date: document.getElementById("p_date").value ? document.getElementById("p_date").value + "T12:00:00Z" : null,
+      visibility: document.getElementById("p_pub").checked ? "public" : "members",
+      thumb_b64: f ? await thumbB64(f) : null });
+    if (!r.ok) throw new Error(r.data.error || "chyba");
+    out.textContent = "Hotovo, video je v Klube."; ["p_url","p_title","p_desc","p_thumb"].forEach(i => document.getElementById(i).value = "");
+    const l = await call({action:"list", session: me?.session}); if (l.ok) { all = l.data.videos || []; draw(); }
+  } catch (e) { out.textContent = "Nepodarilo sa: " + e.message; }
+  b.disabled = false;
+};
 document.getElementById("dx").onclick = () => { document.getElementById("dlg").close(); };
 document.getElementById("dlg").addEventListener("close", () => { document.getElementById("player").innerHTML = ""; });
 document.getElementById("q").addEventListener("input", draw);
@@ -334,6 +383,7 @@ function applyMode() {
   const on = isAdm();
   document.getElementById("admin").hidden = !on;
   document.getElementById("guest").hidden = !on;
+  document.getElementById("patadd").hidden = !on;
   if (on && !adminLoaded) { adminLoaded = true; admin(); }
   draw();
 }

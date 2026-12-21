@@ -111,7 +111,7 @@ async function load() {
   status();
   const r = await call({action:"list", session: me?.session});
   if (r.status === 401) { me = null; store.set("mlive_tvme", null); }
-  all = (r.data.videos || []).filter(v => !v.hidden);
+  all = (r.data.videos || []).filter(v => !v.hidden && !v.ext_url);
   document.body.classList.toggle("blur", !!r.data.blur);
   const g = document.getElementById("grid");
   g.innerHTML = all.length ? all.map((v, i) => `<button class="card f" data-i="${i}">
