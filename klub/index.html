@@ -248,7 +248,7 @@ async function open(id) {
     box.innerHTML = '<div class="gate"><div><p>Toto video je pre mojich patrónov.</p><button class="btn pat" id="gl">Prihlásiť cez Patreon</button></div></div>';
     document.getElementById("gl").onclick = login;
   } else if (r.data.error === "members") {
-    box.innerHTML = '<div class="gate"><div><p>Toto video je pre aktívnych patrónov.</p><a class="btn pat" href="https://www.patreon.com/" target="_blank" rel="noopener">Podporiť na Patreone</a><p style="color:var(--mut);font-size:14px">Po aktivácii sa odhlás a prihlás znova.</p></div></div>';
+    box.innerHTML = '<div class="gate"><div><p>Toto video je pre aktívnych patrónov.</p><a class="btn pat" href="https://www.patreon.com/martinbezuch" target="_blank" rel="noopener">Podporiť na Patreone</a><p style="color:var(--mut);font-size:14px">Po aktivácii sa odhlás a prihlás znova.</p></div></div>';
   } else {
     box.innerHTML = `<div class="gate">Video sa nedá prehrať: ${esc(r.data.error || "chyba")}</div>`;
   }
@@ -329,9 +329,9 @@ document.getElementById("ctybtn").onclick = () => { const ch = document.getEleme
     if (left > 0) {
       const d = Math.floor(left / 86400000), h = Math.floor(left % 86400000 / 3600000);
       const t = (d ? `${d} ${pl(d,"deň","dni","dní")} a ` : "") + `${h} ${pl(h,"hodina","hodiny","hodín")}`;
-      sub.innerHTML = `Ahoj <b>${esc(me.name)}</b>, dostal si ode mňa prístup do Klubu zadarmo. Zostáva ti ešte <b>${t}</b> (do ${new Date(me.exp*1000).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}). Ak chceš vlogy sledovať aj potom, staň sa mojím patrónom na Patreone a prihlás sa ním tu.`;
+      sub.innerHTML = `Ahoj <b>${esc(me.name)}</b>, dostal si ode mňa prístup do Klubu zadarmo. Zostáva ti ešte <b>${t}</b> (do ${new Date(me.exp*1000).toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}). Ak chceš vlogy sledovať aj potom, staň sa mojím patrónom na <a href="https://www.patreon.com/martinbezuch" target="_blank" rel="noopener">Patreone</a> a prihlás sa ním tu.`;
     } else {
-      sub.innerHTML = `Ahoj <b>${esc(me.name)}</b>, tvoj prístup zadarmo už skončil. Ak chceš vlogy sledovať ďalej, staň sa mojím patrónom na Patreone a prihlás sa ním tu.`;
+      sub.innerHTML = `Ahoj <b>${esc(me.name)}</b>, tvoj prístup zadarmo už skončil. Ak chceš vlogy sledovať ďalej, staň sa mojím patrónom na <a href="https://www.patreon.com/martinbezuch" target="_blank" rel="noopener">Patreone</a> a prihlás sa ním tu.`;
       me = null; store.set("mlive_me", null); who();
     }
   }
@@ -389,7 +389,7 @@ async function live() {
     box.innerHTML = '<div class="gate"><div><p>Martin je práve naživo – len pre patrónov.</p><button class="btn pat" id="lgl">Prihlásiť cez Patreon</button></div></div>';
     document.getElementById("lgl").onclick = login;
   } else {
-    box.innerHTML = '<div class="gate"><div><p>Martin je práve naživo – len pre aktívnych patrónov.</p><a class="btn pat" href="https://www.patreon.com/" target="_blank" rel="noopener">Podporiť na Patreone</a></div></div>';
+    box.innerHTML = '<div class="gate"><div><p>Martin je práve naživo – len pre aktívnych patrónov.</p><a class="btn pat" href="https://www.patreon.com/martinbezuch" target="_blank" rel="noopener">Podporiť na Patreone</a></div></div>';
   }
 }
 
