@@ -110,7 +110,7 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 </main>
 <dialog id="tvdlg" style="width:min(560px,94vw)"><div class="dlg-h"><h2>📺 Pozerať na telke</h2><button class="btn" id="tvx">Zavrieť</button></div><div class="dlg-b">
   <ol style="margin:0 0 14px;padding-left:22px;display:grid;gap:8px">
-    <li>Na telke otvor prehliadač a zadaj <b>martinbezuch-lang.github.io/martin-live/tv</b></li>
+    <li>Na telke otvor prehliadač a zadaj <b class="tvurl">martinbezuch.sk/tv</b></li>
     <li>Telka ukáže kód alebo QR kód – QR stačí odfotiť mobilom.</li>
     <li>Alebo kód zadaj sem a klikni Pripojiť.</li>
   </ol>
@@ -124,6 +124,7 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" defer></script>
 <script>
 {
+const BASE = location.hostname.endsWith("github.io") ? location.origin + "/martin-live/" : location.origin + "/";
 const API = "https://svcukiznfrfmwahyvavf.supabase.co/functions/v1/mlive-api";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const call = async body => { const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}); return {ok:r.ok, data:await r.json().catch(()=>({}))}; };
@@ -135,7 +136,7 @@ const isAdm = () => !!(me && me.creator && store.get("mlive_admin") !== "0");
 try { me = JSON.parse(store.get("mlive_me") || "null"); } catch(e) {}
 
 async function login() {
-  const c = await call({action:"config"});
+  const c = await call({action:"config", base: BASE});
   const u = new URL("https://www.patreon.com/oauth2/authorize");
   u.search = new URLSearchParams({response_type:"code", client_id:c.data.patreon_client_id, redirect_uri:c.data.redirect_uri, scope:"identity identity.memberships"});
   location.href = u.toString();
@@ -207,7 +208,7 @@ document.getElementById("q").addEventListener("input", draw);
   if (code) {
     history.replaceState(null, "", location.pathname);
     document.getElementById("who").textContent = "Prihlasujem…";
-    const r = await call({action:"login", code});
+    const r = await call({action:"login", code, base: BASE});
     if (r.ok) { me = r.data; store.set("mlive_me", JSON.stringify(me)); }
     else alert_("Prihlásenie zlyhalo: " + (r.data.error || ""));
   }
@@ -240,6 +241,7 @@ async function tvConfirm(code) {
   const r = await call({action:"tv_confirm", session: me.session, code});
   out.innerHTML = r.ok ? '<span class="ok">✓ Telka je pripojená. Môžeš na nej pozerať.</span>' : esc(r.data.error === "login" ? "Prihlás sa znova." : r.data.error || "Chyba");
 }
+document.querySelectorAll(".tvurl").forEach(e => e.textContent = BASE.replace(/^https?:\/\//, "") + "tv");
 document.getElementById("tvbtn").onclick = () => document.getElementById("tvdlg").showModal();
 document.getElementById("tvx").onclick = () => document.getElementById("tvdlg").close();
 document.getElementById("tv_go").onclick = () => tvConfirm(document.getElementById("tv_code").value);
@@ -310,7 +312,7 @@ document.getElementById("admin").addEventListener("click", async e => {
 });
 
 document.getElementById("g_make").onclick = async () => {
-  const r = await call({action:"guest_create", session: me.session, name: document.getElementById("g_name").value, days: document.getElementById("g_days").value});
+  const r = await call({action:"guest_create", base: BASE, session: me.session, name: document.getElementById("g_name").value, days: document.getElementById("g_days").value});
   const o = document.getElementById("g_out");
   if (!r.ok) { o.textContent = "Chyba: " + (r.data.error || ""); return; }
   o.innerHTML = `<label style="display:block;color:var(--mut);font-size:14px;margin:10px 0 4px">Pošli tento odkaz (platí ${r.data.days} dní):</label><div class="key" id="g_url"></div><button class="btn sm" id="g_copy">Kopírovať</button>`;

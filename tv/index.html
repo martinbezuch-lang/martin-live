@@ -54,7 +54,7 @@ h2.row{font-size:30px;margin:22px 0 14px}
 <div id="pair" class="ov">
   <div>
     <h1 style="font-size:52px">Pripoj telku k Patreonu</h1>
-    <p class="mut" style="font-size:26px">Odfoť QR kód mobilom, alebo v mobile otvor<br><b style="color:#fff">martinbezuch-lang.github.io/martin-live</b> → „Pozerať na telke“ a zadaj kód:</p>
+    <p class="mut" style="font-size:26px">Odfoť QR kód mobilom, alebo v mobile otvor<br><b style="color:#fff" id="siteurl">martinbezuch.sk</b> → „Pozerať na telke“ a zadaj kód:</p>
     <div class="pr"><div><div class="code" id="pcode">…</div><p class="mut">Kód platí 15 minút</p></div><img class="qr" id="pqr" alt="QR kód"></div>
     <p style="margin-top:30px"><button class="btn f" id="pback">← Späť</button></p>
   </div>
@@ -65,7 +65,8 @@ h2.row{font-size:30px;margin:22px 0 14px}
 <script>
 {
 const API = "https://svcukiznfrfmwahyvavf.supabase.co/functions/v1/mlive-api";
-const SITE = "https://martinbezuch-lang.github.io/martin-live/";
+const SITE = location.hostname.endsWith("github.io") ? location.origin + "/martin-live/" : location.origin + "/";
+document.getElementById("siteurl").textContent = SITE.replace(/^https?:\/\//, "").replace(/\/$/, "");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const call = async body => { try { const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}); return {ok:r.ok, data:await r.json().catch(()=>({}))}; } catch(e) { return {ok:false, data:{error:"Sieť nedostupná"}}; } };
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}} };
