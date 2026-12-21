@@ -109,6 +109,7 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 <dialog id="dlg"><div class="dlg-h"><h2 id="dt"></h2><button class="btn" id="dx">Zavrieť</button></div><div class="dlg-b"><div id="player"></div><p class="desc" id="dd"></p></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@mux/mux-player@3" defer></script>
+<script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" defer></script>
 <script>
 {
 const API = "https://svcukiznfrfmwahyvavf.supabase.co/functions/v1/mlive-api";
@@ -118,6 +119,7 @@ const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 const fmtD = s => { const [y,m,d] = s.split("-"); return `${+d}. ${+m}. ${y}`; };
 const fmtT = s => { if(!s) return ""; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h ? `${h} h ${m} min` : `${m} min`; };
 let me = null, all = [];
+const isAdm = () => !!(me && me.creator && store.get("mlive_admin") !== "0");
 try { me = JSON.parse(store.get("mlive_me") || "null"); } catch(e) {}
 
 async function login() {
@@ -126,18 +128,19 @@ async function login() {
   u.search = new URLSearchParams({response_type:"code", client_id:c.data.patreon_client_id, redirect_uri:c.data.redirect_uri, scope:"identity identity.memberships"});
   location.href = u.toString();
 }
-function logout(){ me=null; store.set("mlive_me", null); who(); }
+function logout(){ me=null; store.set("mlive_me", null); applyMode(); }
 function who() {
   const w = document.getElementById("who");
-  if (me) { w.innerHTML = `<span>${esc(me.name)}${me.guest ? " · hosťovský prístup" : me.member ? " · patrón ✓" : ""}</span><button class="btn" id="lo">Odhlásiť</button>`; document.getElementById("lo").onclick = logout; }
+  if (me) { w.innerHTML = `${me.creator ? `<button class="btn" id="am">${isAdm() ? "👁 Admin: ZAP" : "👁 Pohľad diváka"}</button>` : ""}<span>${esc(me.name)}${me.guest ? " · hosťovský prístup" : me.member ? " · patrón ✓" : ""}</span><button class="btn" id="lo">Odhlásiť</button>`; document.getElementById("lo").onclick = logout;
+    const am = document.getElementById("am"); if (am) am.onclick = () => { store.set("mlive_admin", isAdm() ? "0" : "1"); applyMode(); }; }
   else { w.innerHTML = `<button class="btn pat" id="li">Prihlásiť cez Patreon</button>`; document.getElementById("li").onclick = login; }
 }
 
 function draw() {
   const s = document.getElementById("q").value.trim().toLowerCase();
-  const list = all.filter(v => !s || v.title.toLowerCase().includes(s));
+  const list = all.filter(v => (!s || v.title.toLowerCase().includes(s)) && (isAdm() || !v.hidden));
   document.getElementById("count").textContent = `${list.length} videí`;
-  const adm = me && me.creator;
+  const adm = isAdm();
   document.getElementById("grid").innerHTML = list.length ? list.map(v => `<div class="cw${v.hidden ? " hid" : ""}">
     <button class="card" data-id="${esc(v.id)}">
       <div class="th" style="background-image:url('${esc(v.thumb||"")}')">
@@ -191,7 +194,7 @@ document.getElementById("q").addEventListener("input", draw);
   }
   who();
   live(); setInterval(live, 20000);
-  if (me && me.creator) admin();
+  applyMode();
   const r = await call({action:"list", session: me?.session});
   all = r.data.videos || [];
   draw();
@@ -220,8 +223,17 @@ async function live() {
 }
 
 // ---------- ADMIN (len tvorca) ----------
+let adminLoaded = false;
+function applyMode() {
+  who();
+  const on = isAdm();
+  document.getElementById("admin").hidden = !on;
+  document.getElementById("guest").hidden = !on;
+  if (on && !adminLoaded) { adminLoaded = true; admin(); }
+  draw();
+}
 async function admin(action = "live_admin", extra = {}) {
-  const sec = document.getElementById("admin"); sec.hidden = false; document.getElementById("guest").hidden = false;
+  if (!isAdm()) return;
   const r = await call({action, session: me.session, ...extra});
   if (!r.ok) { document.getElementById("a_status").textContent = "Chyba: " + (r.data.error || r.status); return; }
   const d = r.data;
