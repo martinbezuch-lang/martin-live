@@ -23,6 +23,11 @@ main{max-width:1240px;margin:0 auto;padding:20px}
 .hero h1{font-size:clamp(28px,5vw,44px)}
 .hero p{color:var(--mut);margin:0;max-width:62ch}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.tools select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 18px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:15px;min-height:36px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip small{color:var(--mut);margin-left:4px}.chip.on small{color:#ffe}
 .tools input{font:inherit;font-size:16px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:min(360px,100%)}
 #count{color:var(--mut);align-self:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
@@ -85,6 +90,7 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
 </script>
 <header>
   <div class="logo">Martin <span>Live</span></div>
+  <a class="btn" href="mapa/" style="text-decoration:none;display:inline-flex;align-items:center">🗺 Mapa</a>
   <button class="btn" id="tvbtn">📺 Na telke</button>
   <div id="who"></div>
 </header>
@@ -126,7 +132,11 @@ mux-player{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;overflo
     <p>Všetky staré vlogy na jednom mieste. Prihlás sa svojím Patreon účtom – ak ma podporuješ, uvidíš všetko.</p>
   </section>
   <div id="prog" hidden style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:18px"></div>
-  <div class="tools"><input type="search" id="q" placeholder="Hľadať video…" aria-label="Hľadať"><span id="count"></span></div>
+  <div class="tools"><input type="search" id="q" placeholder="Hľadať video…" aria-label="Hľadať">
+    <select id="sort" aria-label="Zoradiť"><option value="new">Najnovšie</option><option value="old">Najstaršie</option><option value="pop">Najobľúbenejšie</option></select>
+    <select id="kind" aria-label="Typ"><option value="all">Všetky videá</option><option value="live">Len živé vysielania</option><option value="vlog">Len vlogy</option></select>
+    <span id="count"></span></div>
+  <div id="chips" class="chips"></div>
   <div id="grid" class="grid"><div class="empty">Načítavam…</div></div>
 </main>
 <dialog id="tvdlg" style="width:min(560px,94vw)"><div class="dlg-h"><h2>📺 Pozerať na telke</h2><button class="btn" id="tvx">Zavrieť</button></div><div class="dlg-b">
@@ -152,7 +162,8 @@ const call = async body => { const r = await fetch(API, {method:"POST", headers:
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}} };
 const fmtD = s => { const [y,m,d] = s.split("-"); return `${+d}. ${+m}. ${y}`; };
 const fmtT = s => { if(!s) return ""; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h ? `${h} h ${m} min` : `${m} min`; };
-let me = null, all = [], loaded = false;
+let me = null, all = [], loaded = false, country = "";
+const FLAG = {"Madagaskar":"🇲🇬","Španielsko":"🇪🇸","Thajsko":"🇹🇭","Vietnam":"🇻🇳","Indonézia":"🇮🇩","Hongkong":"🇭🇰","Filipíny":"🇵🇭","Kambodža":"🇰🇭","Laos":"🇱🇦","Malajzia":"🇲🇾","Bangladéš":"🇧🇩","Myanmar":"🇲🇲","Čína":"🇨🇳","Japonsko":"🇯🇵","Kolumbia":"🇨🇴","Dominikánska republika":"🇩🇴","Kuba":"🇨🇺","USA":"🇺🇸","Mexiko":"🇲🇽","Brazília":"🇧🇷","Keňa":"🇰🇪","Egypt":"🇪🇬","SAE":"🇦🇪","Omán":"🇴🇲","Slovensko":"🇸🇰"};
 const isAdm = () => !!(me && me.creator && store.get("mlive_admin") !== "0");
 try { me = JSON.parse(store.get("mlive_me") || "null"); } catch(e) {}
 
@@ -173,7 +184,16 @@ function who() {
 function draw() {
   if (!loaded) return;
   const s = document.getElementById("q").value.trim().toLowerCase();
-  const list = all.filter(v => (!s || v.title.toLowerCase().includes(s)) && (isAdm() || !v.hidden));
+  const kind = document.getElementById("kind").value, sort = document.getElementById("sort").value;
+  const base = all.filter(v => (isAdm() || !v.hidden) && (kind === "all" || (kind === "live") === !!v.is_live));
+  // čipy krajín
+  const cnt = {}; base.forEach(v => (v.countries || []).forEach(c => cnt[c] = (cnt[c] || 0) + 1));
+  const cs = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+  if (country && !cnt[country]) country = "";
+  document.getElementById("chips").innerHTML = cs.length ? `<button class="chip${country ? "" : " on"}" data-c="">Všetky krajiny</button>` +
+    cs.map(c => `<button class="chip${c === country ? " on" : ""}" data-c="${esc(c)}">${FLAG[c] || "🌍"} ${esc(c)} <small>${cnt[c]}</small></button>`).join("") : "";
+  const list = base.filter(v => (!s || v.title.toLowerCase().includes(s)) && (!country || (v.countries || []).includes(country)));
+  list.sort((a, b) => sort === "pop" ? (a.pr ?? 1e9) - (b.pr ?? 1e9) : sort === "old" ? String(a.published_at).localeCompare(String(b.published_at)) : String(b.published_at).localeCompare(String(a.published_at)));
   document.getElementById("count").textContent = `${list.length} videí`;
   const adm = isAdm();
   document.getElementById("grid").innerHTML = list.length ? list.map(v => `<div class="cw${v.hidden ? " hid" : ""}">
@@ -183,7 +203,7 @@ function draw() {
         ${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}
       </div>
       <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}${v.hidden ? " · <b>skryté</b>" : ""}${adm && v.views ? ` · 👁 ${v.views.u} (${v.views.t})` : ""}</div></div>
-    </button>${adm ? `<button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button> <button class="btn sm hb" data-ren="${esc(v.id)}">Premenovať</button> <button class="btn sm hb" data-vis="${esc(v.id)}">${v.visibility==="public" ? "🌍 Verejné" : "🔒 Len patróni"}</button>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
+    </button>${adm ? `<button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button> <button class="btn sm hb" data-ren="${esc(v.id)}">Premenovať</button> <button class="btn sm hb" data-cty="${esc(v.id)}">🏳 Krajiny</button> <button class="btn sm hb" data-live="${esc(v.id)}">${v.is_live ? "🔴 Živé: áno" : "Živé: nie"}</button> <button class="btn sm hb" data-vis="${esc(v.id)}">${v.visibility==="public" ? "🌍 Verejné" : "🔒 Len patróni"}</button>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
 }
 
 async function open(id) {
@@ -211,6 +231,11 @@ document.getElementById("grid").addEventListener("click", async e => {
   const hb = e.target.closest("[data-hide]");
   if (hb) { hb.disabled = true; await call({action:"video_admin", session: me.session, id: hb.dataset.hide, hidden: hb.dataset.h === "1"});
     const v = all.find(x => x.id === hb.dataset.hide); if (v) v.hidden = hb.dataset.h === "1"; draw(); return; }
+  const cb = e.target.closest("[data-cty]");
+  if (cb) { const v = all.find(x => x.id === cb.dataset.cty); const t = v && prompt("Krajiny (oddeľ čiarkou), napr. Thajsko, Vietnam:", (v.countries || []).join(", "));
+    if (t != null && v) { const arr = t.split(",").map(x => x.trim()).filter(Boolean); await call({action:"video_admin", session: me.session, id: v.id, countries: arr}); v.countries = arr; draw(); } return; }
+  const lb = e.target.closest("[data-live]");
+  if (lb) { const v = all.find(x => x.id === lb.dataset.live); if (!v) return; lb.disabled = true; await call({action:"video_admin", session: me.session, id: v.id, is_live: !v.is_live}); v.is_live = !v.is_live; draw(); return; }
   const vb = e.target.closest("[data-vis]");
   if (vb) { const v = all.find(x => x.id === vb.dataset.vis); if (!v) return; const nv = v.visibility === "public" ? "members" : "public";
     vb.disabled = true; await call({action:"video_admin", session: me.session, id: v.id, visibility: nv}); v.visibility = nv; draw(); return; }
@@ -221,6 +246,9 @@ document.getElementById("grid").addEventListener("click", async e => {
 document.getElementById("dx").onclick = () => { document.getElementById("dlg").close(); };
 document.getElementById("dlg").addEventListener("close", () => { document.getElementById("player").innerHTML = ""; });
 document.getElementById("q").addEventListener("input", draw);
+document.getElementById("sort").addEventListener("change", draw);
+document.getElementById("kind").addEventListener("change", draw);
+document.getElementById("chips").addEventListener("click", e => { const c = e.target.closest(".chip"); if (c) { country = c.dataset.c; draw(); } });
 
 (async () => {
   const gq = new URLSearchParams(location.search).get("guest");
