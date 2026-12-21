@@ -120,8 +120,8 @@ html.noc .tile{background:rgba(28,16,12,.62)}
   const loyS = { 2027: [11, 13], 2028: [11, 2], 2029: [11, 21], 2030: [11, 10] }[y], loyD = loyS && D(...loyS);
   const SV = {
     mikulas:      { img: "sv-mikulas",     t: "🎁 Veselého Mikuláša! Pokračuj ďalej", on: inR(D(12, 5), D(12, 7)) },
-    stedry:       { img: "sv-stedry",      t: "🎄 Veselé Vianoce! Pokračuj ďalej", noc: true, on: skcz && inR(D(12, 20), D(12, 27)) },
-    vianoce:      { img: "sv-vianoce",     t: "🎅 Merry Christmas! Pokračuj ďalej", on: !skcz && inR(D(12, 20), D(12, 27)) },
+    stedry:       { img: "sv-stedry",      t: "🎄 Veselé Vianoce! Pokračuj ďalej", noc: true, on: skcz && inR(D(12, 23), D(12, 27)) },
+    vianoce:      { img: "sv-vianoce",     t: "🎅 Merry Christmas! Pokračuj ďalej", on: !skcz && inR(D(12, 23), D(12, 27)) },
     silvester:    { img: "sv-silvester",   t: "🎆 Šťastný nový rok! Pokračuj ďalej", noc: true, on: md >= 1230 || md <= 102 },
     cinsky:       { img: "sv-cinsky",      t: "🧧 Šťastný čínsky nový rok! Pokračuj ďalej", on: !!cnyD && inR(cnyD, plus(cnyD, 6)) },
     valentin:     { img: "sv-valentin",    t: "💘 Šťastného Valentína! Pokračuj ďalej", on: inR(D(2, 12), D(2, 15)) },
