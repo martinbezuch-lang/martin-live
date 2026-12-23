@@ -94,7 +94,7 @@ nav button{min-height:48px;font-weight:700;font-size:15px;border-radius:12px;col
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const CATS=['Raňajky','Predjedlá','Polievky','Hlavné jedlá','Šaláty','Dezerty','Nápoje'],START=[-13.39,48.225],PMAX=100000;
+const CATS=['Raňajky','Predjedlá','Polievky','Hlavné jedlá','Šaláty','Dezerty','Nápoje'],START=[-13.395,48.212],PMAX=100000;
 let V=[],D=[],map,layer,meM,P,last;const W=id=>V.find(v=>v.id===id);
 const S={cats:new Set,q:'',price:PMAX,dist:20,only:false,sort:'d',cr:0,gone:[],biz:'',me:null,view:'map'};
 const ar=n=>Number(n).toLocaleString('sk')+' Ar',from=()=>S.me||START;
@@ -113,7 +113,33 @@ async function places(c){const key='osm:'+c.map(x=>x.toFixed(1));let old;try{old
   const l=j.elements.map(e=>({id:e.type[0]+e.id,n:e.tags.name,lat:e.lat??e.center?.lat,lng:e.lon??e.center?.lon,k:e.tags.amenity,cu:e.tags.cuisine||'',web:e.tags.website||e.tags['contact:website']||'',tel:e.tags.phone||e.tags['contact:phone']||'',mail:e.tags.email||e.tags['contact:email']||''})).filter(v=>v.lat!=null);
   kv(key,{t:Date.now(),l}).catch(()=>{});return merge(l)}catch(e){console.warn(h,e)}
  if(old)return merge(old.l);throw 0}
-async function load(c){$('state').textContent='Načítavam podniky z okolia…';try{await places(c);$('state').textContent=''}catch{$('state').innerHTML='Podniky sa nepodarilo načítať. <button class="lnk" id="again">Skúsiť znova</button>'}render()}
+/* Rýchly zdroj: body z vektorových dlaždíc OpenFreeMap (tie isté dáta OSM ako podklad mapy) */
+const FOOD=['restaurant','cafe','fast_food','bar','pub','ice_cream','biergarten','food_court'];
+function mvt(buf,x,y){const u=new Uint8Array(buf),T=new TextDecoder,dv=new DataView(buf),out=[];
+ const vi=p=>{let v=0,m=1,b;do{b=u[p.i++];v+=(b&127)*m;m*=128}while(b>127);return v},
+ each=(s,e,f)=>{const p={i:s};while(p.i<e){const k=vi(p),t=k%8,n=(k-t)/8;if(t===2){const l=vi(p);f(n,p.i,p.i+l);p.i+=l}else if(t===0)f(n,vi(p));else{f(n,p.i);p.i+=t===5?4:8}}},
+ str=(a,b)=>T.decode(u.subarray(a,b)),pack=(a,b)=>{const p={i:a},r=[];while(p.i<b)r.push(vi(p));return r},zz=n=>n%2?-(n+1)/2:n/2;
+ each(0,u.length,(n,a,b)=>{if(n!==3)return;let name='',ext=4096;const K=[],VV=[],F=[];
+  each(a,b,(n,c,d)=>{if(n===1)name=str(c,d);else if(n===2)F.push([c,d]);else if(n===3)K.push(str(c,d));else if(n===5)ext=c;else if(n===4){let v='';each(c,d,(n,e,f)=>{v=n===1?str(e,f):n===2?dv.getFloat32(e,true):n===3?dv.getFloat64(e,true):e});VV.push(v)}});
+  if(name!=='poi')return;
+  for(const [c,d] of F){let id=0,tg=[],g=[];each(c,d,(n,e,f)=>{if(n===1)id=e;if(n===2)tg=pack(e,f);if(n===4)g=pack(e,f)});const t={};for(let i=0;i<tg.length;i+=2)t[K[tg[i]]]=VV[tg[i+1]];
+   const k=[t.subclass,t.class].find(z=>FOOD.includes(z));if(!k||!t.name||g.length<3)continue;const px=(x+zz(g[1])/ext)/16384,py=(y+zz(g[2])/ext)/16384;
+   out.push({id:id>10&&id%10>0&&id%10<4?' nwr'[id%10]+Math.floor(id/10):'t'+Math.round(px*1e8)+'_'+Math.round(py*1e8),n:t.name,lat:Math.atan(Math.sinh(Math.PI*(1-2*py)))*180/Math.PI,lng:px*360-180,k})}});
+ return out}
+const seen=new Set;let tpl;
+const tileUrl=()=>tpl||(tpl=fetch('https://tiles.openfreemap.org/planet').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>j.tiles[0]).catch(e=>{tpl=null;throw e}));
+const TX=l=>Math.floor((l+180)/360*16384),TY=l=>Math.floor((1-Math.asinh(Math.tan(l*Math.PI/180))/Math.PI)/2*16384);
+async function tile(x,y){const k=x+'/'+y;if(seen.has(k))return 0;seen.add(k);try{let c;try{c=await kv('tile:'+k)}catch{}
+  if(!c||Date.now()-c.t>7*864e5){const r=await fetch((await tileUrl()).replace('{z}',14).replace('{x}',x).replace('{y}',y));if(!r.ok&&r.status!==404)throw r.status;c={t:Date.now(),l:r.ok?mvt(await r.arrayBuffer(),x,y):[]};kv('tile:'+k,c).catch(()=>{})}
+  merge(c.l);return c.l.length}catch(e){seen.delete(k);throw e}}
+async function area(s,w,n,e){const q=[];for(let x=TX(w);x<=TX(e);x++)for(let y=TY(n);y<=TY(s);y++)if(!seen.has(x+'/'+y))q.push([x,y]);if(!q.length)return true;if(q.length>60)return true;
+ const r=await Promise.allSettled(q.map(t=>tile(...t)));relink();render();return r.some(z=>z.status==='fulfilled')}
+/* Ručne zadaný podnik sa po načítaní spojí so skutočným bodom na mape */
+function relink(){const o=W('xbluevelvet'),v=o&&V.find(v=>v!==o&&fold(v.n).includes('blue velvet'));if(!v)return;v.img=v.img||o.img;for(const d of D)if(d.v===o.id)d.v=v.id;V=V.filter(z=>z!==o)}
+async function load(c){$('state').textContent='Načítavam podniky z okolia…';const g=c===START?[-13.425,48.18,-13.33,48.29]:[c[0]-.022,c[1]-.022,c[0]+.022,c[1]+.022];
+ const ok=await area(...g).catch(()=>false);if(ok)$('state').textContent='';
+ const more=places(c).then(()=>{relink();render();return true},()=>false);/* doplní kontakty a vzdialenejšie podniky */
+ if(!ok){if(await more)$('state').textContent='';else $('state').innerHTML='Podniky sa nepodarilo načítať. <button class="lnk" id="again">Skúsiť znova</button>'}}
 const KIND={restaurant:'Reštaurácia',cafe:'Kaviareň',fast_food:'Rýchle občerstvenie',bar:'Bar',pub:'Bar',ice_cream:'Zmrzlina'};
 const pic=(d,tag='')=>`<div class="pic">${d.img?`<img src="${d.img}" alt="${esc(d.n)}">`:'<div class="none">Bez fotky</div>'}${tag}</div>`;
 /* Filtre: v skupine ALEBO, medzi skupinami A, rovnako ako Bezuch mapa */
@@ -222,6 +248,6 @@ function setTiles(m){const t=++tok;document.querySelectorAll('[data-t]').forEach
  if(m==='satellite')return put(ras('satellite'));put(ras('classicBackup'));
  if(!GL.failed)glReady().then(()=>{if(t===tok)put(L.maplibreGL({style:langStyle('sk'),attribution:GL.attr}))}).catch(e=>{console.warn('Vektorová mapa nejde',e);GL.failed=true})}
 (async()=>{try{const o=await kv('data');if(o){D=o.D||[];S.cr=o.cr||0;S.gone=o.gone||[];merge(o.own||[])}}catch{}
- if(window.L){map=L.map('map',{zoomControl:false,minZoom:2,maxZoom:19}).setView(START,12);map.attributionControl.setPrefix('');setTiles('classic');layer=L.layerGroup().addTo(map);map.on('moveend',pins)}else $('map').textContent='Mapa sa nenačítala, zoznam funguje.';
- render();await load(START);seed();render();const h=location.hash.match(/^#p=(\w+)$/);if(h)venue(h[1],1)})();
+ if(window.L){map=L.map('map',{zoomControl:false,minZoom:2,maxZoom:19}).setView(START,14);map.attributionControl.setPrefix('');setTiles('classic');layer=L.layerGroup().addTo(map);map.on('moveend',()=>{pins();if(map.getZoom()>=13){const b=map.getBounds();area(b.getSouth(),b.getWest(),b.getNorth(),b.getEast()).catch(()=>{})}})}else $('map').textContent='Mapa sa nenačítala, zoznam funguje.';
+ seed();relink();render();await load(START);const h=location.hash.match(/^#p=(\w+)$/);if(h)venue(h[1],1)})();
 }</script></body></html>
