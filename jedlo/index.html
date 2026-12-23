@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="sk"><head><meta charset="utf-8"><title>Tanierik</title>
+<meta name="description" content="Jedlá z reštaurácií v okolí s fotkou, cenou a vzdialenosťou.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131a1b);--ink:light-dark(#17201f,#f2f5f3);--soft:light-dark(#5a6765,#a5b3b0);--field:light-dark(#f1f4f2,#1f2a2b);--line:light-dark(#dbe2df,#334142);--red:#d8331c;--redink:light-dark(#c02a15,#ff8f79);--sea:light-dark(#a9dcda,#123f44);--land:light-dark(#fbf4e1,#2b3630);--teal:light-dark(#0c5a5e,#7fd0cd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3{font-family:Gabarito,system-ui,sans-serif;line-height:1.1;margin:0;font-weight:700}h2{font-size:26px}h3{font-size:18px}p{margin:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}[hidden]{display:none!important}
+.btn{min-height:46px;padding:10px 18px;border-radius:12px;background:var(--field);font-weight:700}.btn.red{background:var(--red);color:#fff}.btn:disabled{opacity:.45}.wide{width:100%}
+.soft{color:var(--soft);font-size:14px}.stack{display:grid;gap:14px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=text],input[type=number],select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--red);min-height:30px}
+label{font-weight:600;font-size:14px;display:grid;gap:5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:9px 16px;flex:none}header h1{font-size:24px;font-weight:800;color:var(--redink);margin-right:auto}
+#cred{background:var(--field);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;min-height:40px}
+main{flex:1;overflow:hidden;position:relative}main>section{position:absolute;inset:0;overflow-y:auto}
+#v-map{display:flex;flex-direction:column}
+#mapbox{position:relative;height:42%;min-height:230px;flex:none}#map{position:absolute;inset:0;background:var(--sea);font:inherit;z-index:0}
+.leaflet-container .leaflet-control-attribution{background:none;color:var(--ink);font-size:11px}.leaflet-control-attribution a{color:inherit}
+#gps{position:absolute;right:12px;bottom:26px;z-index:2;background:var(--bg);box-shadow:0 2px 8px #0004}
+#seg{position:absolute;left:12px;top:12px;z-index:2;display:flex;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0004}#seg .btn{border-radius:0;background:var(--bg);min-height:44px;padding:6px 14px;font-size:14px}#seg [aria-pressed=true]{background:var(--teal);color:var(--bg)}
+#gmsg{position:absolute;left:12px;right:12px;bottom:80px;z-index:3;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px}
+.leaflet-container .leaflet-control-attribution{background:#fffc;color:#333}
+.pin{display:grid;place-items:center;background:var(--red);color:#fff;font-weight:700;font-size:13px;border-radius:99px;border:2px solid #fff;height:28px!important;white-space:nowrap}
+.pin.dot{height:16px!important;font-size:0}.pin.off{background:#7f8c89;opacity:.75}
+.me{background:#1668e3;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 9px #1668e344}
+#filters{padding:12px 16px 4px;display:grid;gap:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.chip{flex:none;min-height:42px;padding:6px 14px;border-radius:99px;background:var(--field);font-weight:600;font-size:15px}.chip small{opacity:.7;margin-left:4px;font-size:13px}.chip[aria-pressed=true]{background:var(--teal);color:var(--bg)}
+.sl{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#list{padding:6px 16px 28px;display:grid;gap:9px}.full{grid-column:1/-1}.lnk{color:var(--redink);text-decoration:underline;font-weight:700;min-height:44px}#state:empty,#grid:empty{display:none!important}.pin.new{background:#0c5a5e}.hid{position:absolute;opacity:0;width:1px;height:1px}.file{display:grid;place-items:center;font-size:16px;text-align:center;cursor:pointer}.vph{width:100%;max-height:240px;object-fit:cover;border-radius:16px}.row a{color:var(--teal);font-weight:700;padding:8px 0}
+#grid{padding:6px 16px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:18px 12px}
+.dish{text-align:left;display:block;width:100%}.pic{aspect-ratio:1;border-radius:16px;overflow:hidden;position:relative;background:var(--field)}.pic svg,.pic img{width:100%;height:100%;display:block;object-fit:cover}
+.price{position:absolute;left:8px;bottom:8px;background:var(--bg);border-radius:99px;padding:3px 10px;font-weight:700;font-size:15px}
+.dish b{display:block;margin-top:7px;line-height:1.2}.dish .soft{display:block;font-size:13px;margin-top:2px}
+.none{display:grid;place-content:center;text-align:center;height:100%;padding:10px;font-size:14px;font-weight:600;color:var(--redink);border:2px dashed var(--line);border-radius:16px}
+@media(min-width:900px){#v-map{display:grid;grid-template:auto 1fr/1.1fr 1fr;overflow:hidden}#mapbox{grid-row:1/3;height:100%}#below{overflow-y:auto}}
+nav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding:6px 10px max(6px,env(safe-area-inset-bottom))}
+nav button{min-height:48px;font-weight:700;font-size:15px;border-radius:12px;color:var(--soft)}nav [aria-current=page]{color:var(--redink)}nav #add{background:var(--red);color:#fff}
+</style>
+<header><h1>Tanierik</h1><button id="cred"></button></header>
+<main>
+<section id="v-map">
+ <div id="mapbox"><div id="map" role="region" aria-label="Mapa jedál"></div><div id="seg"><button class="btn" data-t="classic" aria-pressed="true">Mapa</button><button class="btn" data-t="satellite" aria-pressed="false">Satelit</button></div><button class="btn" id="gps">Kde som</button><p id="gmsg" role="status" hidden></p></div>
+ <div id="filters">
+  <input type="text" id="q" placeholder="Hľadaj jedlo alebo podnik" aria-label="Hľadaj jedlo alebo podnik">
+  <div class="chips" id="cats"></div>
+  <div class="sl"><label><span id="pv"></span><input type="range" id="price" min="5000" max="100000" step="5000" value="100000"></label><label><span id="dv"></span><input type="range" id="dist" min="1" max="20" value="20"></label></div>
+  <div class="row"><button class="chip" id="only" aria-pressed="false" hidden>Len s fotkou</button><select id="sort" aria-label="Zoradiť" style="width:auto;flex:1"><option value="d">Najbližšie</option><option value="p">Najlacnejšie</option><option value="n">Najnovšie fotky</option></select></div>
+  <p class="soft"><span id="cnt"></span>. Podniky: © OpenStreetMap</p><p id="state" role="status"></p>
+ </div>
+ <div id="below"><div id="grid"></div><div id="list"></div></div>
+</section>
+<style>
+#v-biz{padding:16px}#v-biz>div{max-width:720px;margin:auto;display:grid;gap:26px;padding-bottom:30px}
+.five{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.five i{height:12px;border-radius:9px;background:var(--line)}.five i.on{background:var(--red)}
+.mail{background:var(--field);border-radius:16px;padding:18px;display:grid;gap:12px}.mail .th{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.mail .pic{border-radius:9px}
+.qr{background:var(--red);color:#fff;border-radius:20px;padding:22px;display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}.qr div:first-child{background:#fff;padding:10px;border-radius:12px;width:140px}.qr svg{display:block;width:100%;height:auto}.qr h3{font-size:24px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+</style>
+<section id="v-biz" hidden><div>
+ <div class="stack"><h2>Pohľad reštaurácie</h2><label>Podnik<select id="bizsel"></select></label></div>
+ <div id="bz" class="stack" style="gap:26px"><div class="stack"><h3 id="fivet"></h3><div class="five" id="five"></div><p class="soft">Pri piatom jedle od hostí sa podniku pripraví jeden e-mail. Zatiaľ sa nič neodosiela.</p><p class="soft" id="ct"></p></div>
+ <div class="mail" id="mail"></div>
+ <div class="qr"><div id="qr"></div><div class="stack"><h3>Menu na stôl</h3><p>Hosť naskenuje kód a vidí všetky jedlá s fotkami a cenami.</p><button class="btn" id="guest" style="color:#17201f;background:#fff">Pozrieť ako hosť</button></div></div>
+ <p class="soft" style="margin-top:-16px">Kód bude hosťom ukazovať menu po pripojení spoločnej databázy.</p>
+ </div>
+</div></section>
+</main>
+<nav><button data-v="map" aria-current="page">Jedlá a mapa</button><button id="add">Pridať jedlo</button><button data-v="biz">Pre podniky</button></nav>
+<style>
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto}.sheet>div{max-width:640px;margin:auto;padding:14px 16px 32px;display:grid;gap:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.opt{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;width:100%;padding:13px 14px;border-radius:14px;background:var(--field);min-height:56px}.opt.hit{background:var(--teal);color:var(--bg)}.opt.hit .soft{color:inherit}
+.menu{display:grid;grid-template-columns:78px 1fr auto;gap:13px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}.menu .pic{border-radius:12px}.menu .none{font-size:12px;padding:2px;border-radius:12px}.menu strong{font-size:17px}
+#stage{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;background:#222;touch-action:none;cursor:grab}#stage img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none}
+#ring{position:absolute;inset:9%;border-radius:50%;border:3px dashed #fff;box-shadow:0 0 0 999px #0009;pointer-events:none}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ba canvas,.ba img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block}
+.big{background:var(--red);color:#fff;border-radius:20px;padding:24px;display:grid;gap:8px}.big b{font:800 52px/1 Gabarito,sans-serif}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden><div id="sb"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const CATS=['Raňajky','Predjedlá','Polievky','Hlavné jedlá','Šaláty','Dezerty','Nápoje'],START=[-13.39,48.225],PMAX=100000;
+let V=[],D=[],map,layer,meM,P,last;const W=id=>V.find(v=>v.id===id);
+const S={cats:new Set,q:'',price:PMAX,dist:20,only:false,sort:'d',cr:0,gone:[],biz:'',me:null,view:'map'};
+const ar=n=>Number(n).toLocaleString('sk')+' Ar',from=()=>S.me||START;
+const gap=(a,b)=>{const r=Math.PI/180,x=Math.sin((a[0]-b[0])*r/2),y=Math.sin((a[1]-b[1])*r/2);return 12742*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*r)*Math.cos(b[0]*r)*y*y))},km=v=>gap([v.lat,v.lng],from()),kms=x=>x<1?Math.max(10,Math.round(x*100)*10)+' m':x.toFixed(1).replace('.',',')+' km',far=v=>S.me?kms(km(v)):'';
+const pl=(n,a,b,c)=>n+' '+(n===1?a:n>1&&n<5?b:c),ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d?'pred '+pl(d,'dňom','dňami','dňami'):'dnes'};
+/* Úložisko v telefóne (IndexedDB), kým nie je databáza */
+const idb=new Promise((ok,no)=>{const r=indexedDB.open('tanierik',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});idb.catch(()=>{});
+const kv=async(k,v)=>{const db=await idb;return new Promise((ok,no)=>{const t=db.transaction('kv',v===undefined?'readonly':'readwrite'),q=v===undefined?t.objectStore('kv').get(k):t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const keep=()=>kv('data',{D,cr:S.cr,gone:S.gone,own:V.filter(v=>v.own||v.img||D.some(d=>d.v===v.id))}).then(()=>true,()=>{say('Telefón nedovolil jedlo uložiť. Po zatvorení stránky zmizne.');return false});
+/* Podniky z OpenStreetMap v okolí bodu */
+const merge=l=>{for(const v of l){const o=W(v.id);o?Object.assign(o,v,{img:v.img||o.img}):V.push(v)}};
+async function places(c){const key='osm:'+c.map(x=>x.toFixed(1));let old;try{old=await kv(key)}catch{}
+ if(old&&Date.now()-old.t<864e5)return merge(old.l);
+ const q=`[out:json][timeout:25];nwr[amenity~"^(restaurant|cafe|fast_food|bar|pub|ice_cream)$"][name](around:${c===START?20000:8000},${c});out center 600;`;
+ for(const h of['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'])try{const ac=new AbortController,t=setTimeout(()=>ac.abort(),25000),r=await fetch(h+'?data='+encodeURIComponent(q),{signal:ac.signal});if(!r.ok){clearTimeout(t);continue}const j=await r.json();clearTimeout(t);if(j.remark)continue;
+  const l=j.elements.map(e=>({id:e.type[0]+e.id,n:e.tags.name,lat:e.lat??e.center?.lat,lng:e.lon??e.center?.lon,k:e.tags.amenity,cu:e.tags.cuisine||'',web:e.tags.website||e.tags['contact:website']||'',tel:e.tags.phone||e.tags['contact:phone']||'',mail:e.tags.email||e.tags['contact:email']||''})).filter(v=>v.lat!=null);
+  kv(key,{t:Date.now(),l}).catch(()=>{});return merge(l)}catch(e){console.warn(h,e)}
+ if(old)return merge(old.l);throw 0}
+async function load(c){$('state').textContent='Načítavam podniky z okolia…';try{await places(c);$('state').textContent=''}catch{$('state').innerHTML='Podniky sa nepodarilo načítať. <button class="lnk" id="again">Skúsiť znova</button>'}render()}
+const KIND={restaurant:'Reštaurácia',cafe:'Kaviareň',fast_food:'Rýchle občerstvenie',bar:'Bar',pub:'Bar',ice_cream:'Zmrzlina'};
+const pic=(d,tag='')=>`<div class="pic">${d.img?`<img src="${d.img}" alt="${esc(d.n)}">`:'<div class="none">Bez fotky</div>'}${tag}</div>`;
+/* Filtre: v skupine ALEBO, medzi skupinami A, rovnako ako Bezuch mapa */
+const words=s=>{const t=fold(s);return fold(S.q).split(/\s+/).every(w=>t.includes(w))},near=v=>S.dist>19||km(v)<=S.dist;
+const base=d=>{const v=W(d.v);return v&&(S.price>=PMAX||d.p<=S.price)&&near(v)&&(!S.only||d.img)&&words(d.n+' '+v.n+' '+d.c)},hit=d=>base(d)&&(!S.cats.size||S.cats.has(d.c)),filt=()=>S.cats.size||S.price<PMAX||S.only;
+const vhit=v=>near(v)&&words(v.n+' '+v.cu+' '+(KIND[v.k]||''));
+function pins(){if(!map)return;layer.clearLayers();const used=[],b=map.getBounds().pad(.2);
+ const l=V.filter(v=>b.contains([v.lat,v.lng])).map(v=>({v,ds:D.filter(d=>d.v===v.id&&hit(d))})).sort((a,b)=>!!b.ds.length-!!a.ds.length||km(a.v)-km(b.v));
+ for(const {v,ds} of l){const pt=map.latLngToLayerPoint([v.lat,v.lng]),on=ds.length,open=!on&&!filt()&&vhit(v),lab=on&&!used.some(u=>Math.abs(u.x-pt.x)<96&&Math.abs(u.y-pt.y)<30);used.push(pt);
+  L.marker([v.lat,v.lng],{title:v.n,alt:v.n,zIndexOffset:on?500:open?100:0,icon:L.divIcon({className:'pin'+(lab?'':' dot')+(on?'':open?' new':' off'),html:lab?'od '+ar(Math.min(...ds.map(d=>d.p))):'',iconSize:lab?[92,28]:[17,17]})}).addTo(layer).on('click',()=>venue(v.id))}}
+function render(fit){const all=D.filter(base),sl=$('cats').scrollLeft;
+ $('cats').innerHTML=CATS.map(c=>`<button class="chip" data-c="${c}" aria-pressed="${S.cats.has(c)}">${c}<small>${all.filter(d=>d.c===c).length}</small></button>`).join('');$('cats').scrollLeft=sl;
+ $('pv').textContent=S.price>=PMAX?'Každá cena':'Cena do '+ar(S.price);$('dv').textContent=S.dist>19?'Každá vzdialenosť':'Do '+S.dist+' km '+(S.me?'odo mňa':'od stredu mapy');$('only').setAttribute('aria-pressed',S.only);$('cred').textContent=pl(S.cr,'kredit','kredity','kreditov');
+ const l=D.filter(hit).sort((a,b)=>S.sort==='p'?a.p-b.p:S.sort==='n'?b.t-a.t:km(W(a.v))-km(W(b.v))),vs=V.filter(vhit).sort((a,b)=>km(a)-km(b));
+ $('cnt').textContent=pl(l.length,'jedlo','jedlá','jedál')+', '+pl(vs.length,'podnik','podniky','podnikov')+' v okolí';
+ $('grid').innerHTML=l.map(d=>`<button class="dish" data-d="${d.id}">${pic(d,`<span class="price">${ar(d.p)}</span>`)}<b>${esc(d.n)}</b><span class="soft">${esc(W(d.v).n)}${S.me?', '+far(W(d.v)):''}</span></button>`).join('')||(filt()?'<p class="full">Tomuto zatiaľ žiadne jedlo nezodpovedá.</p>':'');
+ $('list').innerHTML=filt()?'':`<h3>Podniky v okolí</h3>`+vs.slice(0,40).map(v=>`<button class="opt" data-v2="${v.id}"><span><b>${esc(v.n)}</b><span class="soft" style="display:block">${KIND[v.k]||'Podnik'}, ${pl(D.filter(d=>d.v===v.id).length,'jedlo','jedlá','jedál')}</span></span><span>${far(v)}</span></button>`).join('')+(vs.length>40?'<p class="soft">Ďalšie nájdeš na mape alebo cez hľadanie.</p>':'')+'<button class="btn wide" data-newv>Pridať podnik, ktorý chýba</button>';
+ pins();if(fit&&map&&l.length)map.fitBounds(L.latLngBounds(l.map(d=>[W(d.v).lat,W(d.v).lng])).pad(.15),{maxZoom:15})}
+const open=h=>{if($('sheet').hidden)last=document.activeElement;$('sb').innerHTML=h;$('sheet').hidden=false;$('sheet').scrollTop=0;$('sb').querySelector('[data-x]')?.focus({preventScroll:true})},close=()=>{$('sheet').hidden=true;last?.focus?.()};
+const top=(t,b)=>`<div class="top"><h2>${t}</h2><button class="btn" ${b||'data-x'}>${b?'Späť':'Zavrieť'}</button></div>`;
+const link=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
+function venue(i,guest){const v=W(i);if(!v)return;const ds=D.filter(d=>d.v===i);
+ open(top(esc(v.n))+(v.img?`<img src="${v.img}" alt="${esc(v.n)}" class="vph">`:'')+`<p class="soft">${guest?'Takto uvidí menu hosť po naskenovaní kódu.':(KIND[v.k]||'Podnik')+(S.me?', '+far(v)+' od teba':'')+(v.ap?', poloha je približná':'')}</p>`+(guest?'':`<div class="row"><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}">Navigovať</a>${v.web?`<a target="_blank" rel="noopener" href="${esc(link(v.web))}">Web</a>`:''}${v.tel?`<a href="tel:${esc(v.tel.split(';')[0])}">${esc(v.tel.split(';')[0])}</a>`:''}</div>`)+
+ (CATS.filter(c=>ds.some(d=>d.c===c)).map(c=>`<div><h3>${c}</h3>${ds.filter(d=>d.c===c).map(d=>`<button class="menu" data-d="${d.id}">${pic(d)}<span><b>${esc(d.n)}</b><span class="soft" style="display:block">${d.by==='p'?'Fotka od podniku':'Fotka od hosťa'}, ${ago(d.t)}</span></span><strong>${ar(d.p)}</strong></button>`).join('')}</div>`).join('')||'<div class="big"><h3>Zatiaľ tu nie je žiadne jedlo</h3><p>Odfoť prvé a získaš 20 kreditov.</p></div>')+(guest?'':`<button class="btn red wide" data-pick="${i}">Som tu, pridať jedlo</button><label class="btn wide file" for="vf" data-ven="${i}">${v.img?'Zmeniť fotku podniku':'Pridať fotku podniku'}</label><input type="file" id="vf" data-ven="${i}" accept="image/*" class="hid"><p class="soft">Fotka podniku je oddelená od jedál a použije sa rozmazaná ako pozadie.</p>`))}
+function dish(id){const d=D.find(x=>x.id===id),v=W(d.v);open(top(esc(d.n),`data-v2="${d.v}"`)+pic(d)+`<div class="top"><h2>${ar(d.p)}</h2><span class="soft">${d.c}</span></div><p>${esc(v.n)}${S.me?', '+far(v)+' od teba':''}</p><p class="soft">Fotka a cena sú z ${new Date(d.t).toLocaleDateString('sk')}.</p><button class="btn wide" data-ph="${d.id}">Pridať novšiu fotku</button><button class="btn wide" data-del="${d.id}">Odstrániť moje jedlo</button>`)}
+async function where(){if(!S.me){open(top('Kde práve ješ?')+'<p>Zisťujem polohu…</p>');await gps(1);if($('sheet').hidden)return}
+ const vs=[...V].sort((a,b)=>km(a)-km(b)).slice(0,25);open(top('Kde práve ješ?')+(S.me?'':'<p>Polohu sa nepodarilo zistiť. Povoľ ju v prehliadači alebo vyber podnik zo zoznamu.</p>')+`<input type="text" id="wq" placeholder="Hľadaj podnik" aria-label="Hľadaj podnik"><div id="wl" class="stack">${wl(vs)}</div><button class="btn wide" data-newv>Môj podnik tu nie je</button>`)}
+const wl=vs=>vs.map((v,i)=>{const h=!i&&S.me&&km(v)<.15;return `<button class="opt ${h?'hit':''}" data-pick="${v.id}"><span><b>${esc(v.n)}</b>${h?'<span class="soft" style="display:block">Pravdepodobne si tu</span>':''}</span><span>${far(v)}</span></button>`}).join('')||'<p class="soft">Nič sa nenašlo.</p>';
+function newv(){open(top('Nový podnik','data-where')+`<form id="vfm" class="stack"><label>Názov podniku<input type="text" id="vn" required maxlength="80"></label><p class="soft">${S.me?'Uloží sa na tvoju aktuálnu polohu, preto ho pridávaj priamo na mieste.':'Najprv povoľ polohu, aby sa podnik uložil na správne miesto.'}</p><button class="btn red wide" ${S.me?'':'disabled'}>Pridať podnik</button></form>`)}
+function what(i){const ds=D.filter(d=>d.v===i);open(top('Čo máš na tanieri?','data-where')+`<p class="soft">${esc(W(i).n)}</p>`+ds.map(d=>`<button class="opt" data-ph="${d.id}"><span><b>${esc(d.n)}</b><span class="soft" style="display:block">Novšia fotka, +5 kreditov</span></span><strong>${ar(d.p)}</strong></button>`).join('')+
+ `<form id="nf" class="stack" data-ven="${i}"><h3>${ds.length?'Iné jedlo':'Nové jedlo'}, +20 kreditov</h3><label>Názov podľa menu<input type="text" id="nn" required maxlength="80"></label><div class="sl"><label>Cena v Ar<input type="number" id="np" required min="1" max="9999999" inputmode="numeric"></label><label>Kategória<select id="nc">${CATS.map(c=>`<option ${c==='Hlavné jedlá'?'selected':''}>${c}</option>`).join('')}</select></label></div><button class="btn red wide">Pokračovať na fotku</button></form>`)}
+function photo(d){P={d,x:0,y:0,z:1};open(top('Odfoť '+esc(d.n),`data-pick="${d.v}"`)+`<p>Foť priamo zhora tak, aby tanier vyplnil kruh. Všetky jedlá tak budú z rovnakého uhla a nič sa nemusí domýšľať.</p><label class="btn red wide file" for="file">Odfotiť alebo vybrať fotku</label><input type="file" id="file" accept="image/*" class="hid">`)}
+const img=s=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=s});
+async function shrink(f,m){const u=URL.createObjectURL(f);try{const i=await img(u),k=Math.min(1,m/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=i.naturalWidth*k;c.height=i.naturalHeight*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.86)}finally{URL.revokeObjectURL(u)}}
+async function crop(src){P.im=await img(src);P.src=src;open(top('Zarovnaj tanier',`data-ph="${P.d.id}"`)+`<div id="stage"><img alt="" src="${src}" id="ci"><div id="ring"></div></div><label>Priblíženie<input type="range" id="zoom" min="1" max="3" step="0.01" value="${P.z}"></label><p class="soft">Fotku posúvaj prstom.</p><button class="btn red wide" id="make">Hotovo</button>`);
+ const st=$('stage');place();let p0;st.onpointerdown=e=>{p0=[e.clientX-P.x*st.clientWidth,e.clientY-P.y*st.clientWidth];st.setPointerCapture(e.pointerId)};st.onpointermove=e=>{if(p0){P.x=(e.clientX-p0[0])/st.clientWidth;P.y=(e.clientY-p0[1])/st.clientWidth;place()}};st.onpointerup=st.onpointercancel=()=>p0=0;$('zoom').oninput=e=>{P.z=+e.target.value;place()}}
+function geo(){const {im}=P,k=P.z/Math.min(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k,mx=(w-.82)/2,my=(h-.82)/2;P.x=Math.max(-mx,Math.min(mx,P.x));P.y=Math.max(-my,Math.min(my,P.y));return{w,h}}
+function place(){const {w,h}=geo(),c=$('ci').style;c.width=w*100+'%';c.height=h*100+'%';c.transform='translate(-50%,-50%)';c.left=50+P.x*100+'%';c.top=50+P.y*100+'%'}
+async function make(){const N=720,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),{w,h}=geo(),v=W(P.d.v);
+ if(v.img){const b=await img(v.img),s=document.createElement('canvas'),m=Math.min(b.naturalWidth,b.naturalHeight);s.width=s.height=26;const q=s.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(b,(b.naturalWidth-m)/2,(b.naturalHeight-m)/2,m,m,0,0,26,26);g.imageSmoothingQuality='high';g.drawImage(s,1,1,24,24,0,0,N,N);g.fillStyle='#0003';g.fillRect(0,0,N,N)}
+ else{const a=[...v.id].reduce((x,y)=>(x*31+y.charCodeAt(0))%997,7),u=a*37%360;const l=g.createLinearGradient(0,0,0,N);l.addColorStop(0,`hsl(${u} 34% 26%)`);l.addColorStop(1,`hsl(${u} 28% 40%)`);g.fillStyle=l;g.fillRect(0,0,N,N);for(let i=0;i<11;i++){g.fillStyle=`hsla(${u+i*4} 70% 75% / ${.1+i%4*.05})`;g.beginPath();g.arc((a*(i+3)*53)%N,(a*(i+5)*29)%(N*.6),30+(a*(i+1))%75,0,7);g.fill()}}
+ g.save();g.shadowColor='#000a';g.shadowBlur=40;g.shadowOffsetX=g.shadowOffsetY=16;g.fillStyle='#222';g.beginPath();g.arc(N/2,N/2,N*.408,0,7);g.fill();g.restore();g.save();g.beginPath();g.arc(N/2,N/2,N*.41,0,7);g.clip();g.drawImage(P.im,(.5+P.x-w/2)*N,(.5+P.y-h/2)*N,w*N,h*N);g.restore();P.out=c.toDataURL('image/jpeg',.86);
+ open(top('Pred a po','data-crop')+`<div class="ba"><div><img src="${P.src}" alt="Pôvodná fotka"><p class="soft">Pôvodná fotka</p></div><div><img src="${P.out}" alt="Upravená fotka"><p class="soft">Do katalógu</p></div></div><p>Zmenilo sa len pozadie. Farby, porcia aj tvar jedla sú presne ako na tvojej fotke.</p><label>Sedí cena? (Ar)<input type="number" id="cp" min="1" max="9999999" value="${P.d.p}" inputmode="numeric"></label><button class="btn red wide" id="save">Pridať do menu</button>`)}
+async function save(){const d=P.d,old=D.includes(d),pts=S.view==='biz'?0:old?5:20,pr=+$('cp').value;if(pr>0)d.p=pr;if(!old)D.push(d);d.by=S.view==='biz'?'p':'z';d.t=Date.now();d.img=P.out;d.orig=P.src;S.cr+=pts;render();if(S.view==='biz')biz();const ok=await keep();
+ open(top('Pridané')+pic(d)+(pts?`<div class="big"><b>+${pts}</b><p>Spolu máš ${pl(S.cr,'kredit','kredity','kreditov')}.</p></div>`:'')+`<p class="soft">${ok?'Uložené zatiaľ len v tomto telefóne.':'Jedlo sa nepodarilo uložiť, po zatvorení stránky zmizne.'}</p><button class="btn red wide" data-pick="${d.v}">Pridať ďalšie jedlo odtiaľto</button><button class="btn wide" data-v2="${d.v}">Pozrieť menu podniku</button>`)}
+function acc(){open(top('Kredity')+`<div class="big"><b>${S.cr}</b><p>kreditov v tomto telefóne</p></div><p>Nové jedlo je za 20 kreditov, novšia fotka za 5. Prihlásenie a kontrola fotiek pribudnú s databázou.</p>`)}
+function biz(){const l=[...V].sort((a,b)=>D.filter(d=>d.v===b.id).length-D.filter(d=>d.v===a.id).length||a.n.localeCompare(b.n,'sk'));if(!W(S.biz))S.biz=l[0]?.id||'';$('bz').hidden=!S.biz;if(!S.biz)return;
+ const v=W(S.biz),z=D.filter(d=>d.v===S.biz&&d.by==='z'),n=Math.min(5,z.length);
+ $('bizsel').innerHTML=l.map(x=>`<option value="${x.id}" ${x.id===S.biz?'selected':''}>${esc(x.n)}</option>`).join('');$('fivet').textContent=n<5?`Hostia pridali ${n} z 5 jedál`:'E-mail je pripravený';$('five').innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
+ $('ct').textContent=v.mail?'Zverejnený e-mail: '+v.mail:v.web?'E-mail v mapových dátach chýba, web: '+v.web:v.tel?'E-mail v mapových dátach chýba, telefón: '+v.tel:'Kontakt v mapových dátach chýba, treba ho doplniť na mieste.';
+ $('mail').innerHTML=`<p class="soft">Ukážka e-mailu po francúzsky</p><h3>Vos clients ont photographié les plats de ${esc(v.n)}</h3><p>Bonjour,</p><p>Vos clients photographient vos plats et les ajoutent sur Tanierik, où les gens du quartier choisissent où manger.</p>${z.length?`<div class="th">${z.slice(0,5).map(d=>pic(d)).join('')}</div>`:''}<p>Vous pouvez reprendre votre page gratuitement, corriger les prix et remplacer les photos par les vôtres. Vous recevrez aussi un QR code à poser sur les tables, avec tout votre menu en photos.</p><p><b>Reprendre ma page</b></p><p class="soft">Ne plus recevoir de messages</p>`;
+ try{const q=qrcode(0,'M');q.addData(location.origin+location.pathname+'#p='+S.biz);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch{$('qr').textContent='QR kód sa nenačítal'}}
+function view(x){S.view=x;for(const k of['map','biz'])$('v-'+k).hidden=k!==x;document.querySelectorAll('nav [data-v]').forEach(b=>b.dataset.v===x?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(x==='biz')biz();else map?.invalidateSize()}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const s=t.dataset;
+ if('x'in s)close();else if(s.c){S.cats.has(s.c)?S.cats.delete(s.c):S.cats.add(s.c);render(1)}
+ else if(s.d)dish(s.d);else if(s.v2)venue(s.v2);else if(s.pick)what(s.pick);else if('where'in s)where();else if('newv'in s)newv();
+ else if(s.ph)photo(P?.d.id===s.ph?P.d:D.find(d=>d.id===s.ph));else if('crop'in s)crop(P.src);
+ else if(s.del){if(t.textContent.startsWith('Naozaj')){const v=D.find(d=>d.id===s.del).v;D=D.filter(d=>d.id!==s.del);S.gone.push(s.del);keep();render();venue(v)}else t.textContent='Naozaj odstrániť?'}
+ else if(s.t)map&&setTiles(s.t);else if(s.v)view(s.v);else({add:where,cred:acc,again:()=>load(from()),only:()=>{S.only=!S.only;render()},gps:()=>gps(),guest:()=>venue(S.biz,1),make,save})[t.id]?.()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)close()});
+document.addEventListener('change',async e=>{const t=e.target,f=t.files?.[0];try{if(t.id==='file'&&f)await crop(await shrink(f,1400));if(t.id==='vf'&&f){W(t.dataset.ven).img=await shrink(f,1000);keep();venue(t.dataset.ven)}}catch{$('sb').insertAdjacentHTML('beforeend','<p style="color:var(--redink)">Fotka sa nedala otvoriť. Skús JPG alebo PNG.</p>')}if(t.id==='bizsel'){S.biz=t.value;biz()}});
+document.addEventListener('input',e=>{if(e.target.id==='wq'){const q=fold(e.target.value);$('wl').innerHTML=wl(V.filter(v=>fold(v.n).includes(q)).sort((a,b)=>km(a)-km(b)).slice(0,25))}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='vfm'){const n=$('vn').value.trim();if(!n||!S.me)return;const v={id:'x'+Date.now(),n,lat:S.me[0],lng:S.me[1],k:'restaurant',cu:'',web:'',tel:'',mail:'',own:1};V.push(v);keep();render();return what(v.id)}
+ const n=$('nn').value.trim();if(n)photo({id:'d'+Date.now(),v:e.target.dataset.ven,n,c:$('nc').value,p:+$('np').value})});
+$('q').oninput=e=>{S.q=e.target.value;render()};$('price').oninput=e=>{S.price=+e.target.value;render()};$('dist').oninput=e=>{S.dist=+e.target.value;render()};$('sort').onchange=e=>{S.sort=e.target.value;render()};
+function say(x){$('gmsg').textContent=x;$('gmsg').hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>$('gmsg').hidden=true,6000)}
+const gps=quiet=>new Promise(ok=>{if(!navigator.geolocation){say('Tento prehliadač polohu nepodporuje.');return ok()}if(!quiet)say('Zisťujem polohu…');
+ navigator.geolocation.getCurrentPosition(async p=>{S.me=[p.coords.latitude,p.coords.longitude];if(map){meM?meM.setLatLng(S.me):meM=L.marker(S.me,{icon:L.divIcon({className:'me',iconSize:[18,18]}),zIndexOffset:-900,interactive:false}).addTo(map);map.setView(S.me,16)}$('gmsg').hidden=true;if(gap(S.me,START)>15)await load(S.me);else render();ok()},
+ ()=>{if(!quiet)say('Polohu sa nepodarilo zistiť. Povoľ ju v prehliadači a skús znova.');ok()},{enableHighAccuracy:true,timeout:12000,maximumAge:30000})});
+/* Prvé skutočné jedlo; podnik sa spojí s OpenStreetMap podľa názvu, inak dostane približnú polohu */
+function seed(){const id='seed1';if(S.gone.includes(id)||D.some(d=>d.id===id))return;let v=V.find(v=>fold(v.n).includes('blue velvet'));
+ if(!v)V.push(v={id:'xbluevelvet',n:'Blue Velvet',lat:-13.398,lng:48.206,k:'restaurant',cu:'',web:'',tel:'',mail:'',own:1,ap:1});
+ D.push({id,v:v.id,n:'Americký burger',c:'Hlavné jedlá',p:48000,by:'z',t:Date.UTC(2026,11,23,18),img:'burger-blue-velvet.jpg'})}
+const TILES = {
+  classic: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'],
+  classicBackup: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', 'Mapa &copy; Esri'],
+  satellite: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Snímky &copy; Esri']
+};
+/* Rovnaký podklad ako Bezuch mapa: OpenFreeMap so slovenskými názvami, pri chybe bežné dlaždice */
+const GL = { css: 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css', js: 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js',
+  bridge: 'https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js', style: 'https://tiles.openfreemap.org/styles/liberty',
+  attr: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  ready: null, style0: null, failed: false };
+function loadAsset(tag, attrs) { return new Promise((ok, ko) => { const e = document.createElement(tag); Object.assign(e, attrs); e.onload = ok; e.onerror = () => ko(new Error('load ' + (attrs.src || attrs.href))); document.head.appendChild(e); }); }
+function glReady() {
+  if (!GL.ready) GL.ready = (async () => {
+    const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('WebGL nie je k dispozícii');
+    await Promise.all([loadAsset('link', { rel: 'stylesheet', href: GL.css }), loadAsset('script', { src: GL.js })]);
+    await loadAsset('script', { src: GL.bridge });
+    const r = await fetch(GL.style); if (!r.ok) throw new Error('style ' + r.status);
+    GL.style0 = await r.json();
+  })();
+  return GL.ready;
+}
+function langStyle(lang) {
+  const st = JSON.parse(JSON.stringify(GL.style0));
+  const name = lang === 'local' ? ['get', 'name']
+    : ['coalesce', ['get', 'name:' + lang], ...(lang === 'en' ? [] : [['get', 'name:en']]), ['get', 'name:latin'], ['get', 'name']];
+  for (const l of st.layers) if (l.layout && l.layout['text-field']) l.layout['text-field'] = name;
+  return st;
+}
+
+let base0,tok=0;
+function setTiles(m){const t=++tok;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===m));
+ const put=l=>{if(base0)map.removeLayer(base0);base0=l.addTo(map)},ras=k=>L.tileLayer(TILES[k][0],{attribution:TILES[k][1],maxZoom:19});
+ if(m==='satellite')return put(ras('satellite'));put(ras('classicBackup'));
+ if(!GL.failed)glReady().then(()=>{if(t===tok)put(L.maplibreGL({style:langStyle('sk'),attribution:GL.attr}))}).catch(e=>{console.warn('Vektorová mapa nejde',e);GL.failed=true})}
+(async()=>{try{const o=await kv('data');if(o){D=o.D||[];S.cr=o.cr||0;S.gone=o.gone||[];merge(o.own||[])}}catch{}
+ if(window.L){map=L.map('map',{zoomControl:false,minZoom:2,maxZoom:19}).setView(START,12);map.attributionControl.setPrefix('');setTiles('classic');layer=L.layerGroup().addTo(map);map.on('moveend',pins)}else $('map').textContent='Mapa sa nenačítala, zoznam funguje.';
+ render();await load(START);seed();render();const h=location.hash.match(/^#p=(\w+)$/);if(h)venue(h[1],1)})();
+}</script></body></html>
