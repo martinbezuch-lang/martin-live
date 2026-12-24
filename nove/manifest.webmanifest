@@ -1,6 +1,6 @@
 {
- "name": "Tanierik",
- "short_name": "Tanierik",
+ "name": "EatAndPin",
+ "short_name": "EatAndPin",
  "description": "A private food diary",
  "start_url": "./",
  "scope": "./",
