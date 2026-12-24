@@ -29,7 +29,7 @@ const count=(p,x)=>p.ids.forEach(i=>duels[i]=(duels[i]||0)+x);
 function setElo(d){elo={};d.elo.forEach(e=>elo[e.item+e.who+e.scope]={r:+e.rating,n:e.n,w:e.w});duels={...d.duels}}
 async function load(){
  $('gate').hidden=false;$('gmsg').textContent='Načítavam…';$('gbtn').hidden=true;
- try{const d=await api('state');me=d.me;
+ try{if(!me)await dopln();const d=await api('state');me=d.me;
   // tie isté odkazy na fotky použijeme znova, aby ich prehliadač nesťahoval pri každej návšteve
   const c=ls.get('foto',null),old=c&&Date.now()-c.t<36e5?c.u:{},u={};d.items.forEach(o=>{for(const f of['img','photo'])if(o[f]){const k=o.id+f;o[f]=u[k]=old[k]||o[f]}});ls.set('foto',{t:Object.keys(old).length?c.t:Date.now(),u});
   O=d.items;byId=Object.fromEntries(O.map(o=>[o.id,o]));setElo(d);cr=d.credits;reqs=d.requests;medzi=d.medzi;showCr();
@@ -48,11 +48,13 @@ async function load(){
 $('retry').addEventListener('click',load);
 // Hlasy idú na server po jednom v poradí, takže Vrátiť hlas nikdy nepredbehne samotný hlas.
 let queue=Promise.resolve(),waiting=0,zmazany=null;
+// Neodoslané hlasy ostávajú v prehliadači. Kto kliká rýchlo a stránku zavrie, má ich doposlané pri ďalšom otvorení.
+let rad=[];const ulozRad=()=>ls.set('rad',rad.length?rad:null);
+async function dopln(){rad=ls.get('rad',[]);while(rad.length){try{await api(...rad[0])}catch(e){if(!e.status||e.status===401)throw e}rad.shift();ulozRad()}}
 function send(action,p,w,res,priv){waiting++;const old=(priv?moje[p.key]:zmazany)??null;zmazany=null;if(priv){if(action==='vote')moje[p.key]=res;else delete moje[p.key]}
- const go=()=>api(action,{who:w,a:p.ids[0],b:p.ids[1],res,priv});
+ const telo=[action,{who:w,a:p.ids[0],b:p.ids[1],res,priv}],go=()=>api(...telo);rad.push(telo);ulozRad();
  queue=queue.then(()=>go().then(r=>{if(r.credit){cr.bal+=r.credit;cr.today+=r.credit;showCr();if(strop()&&cr.today-r.credit<STROP)toast(STROPTXT)}if(action==='undo'&&!priv)refresh(true)}).catch(e=>{if(e.status&&e.status<500)throw e;return new Promise(r=>setTimeout(r,1500)).then(go)}))
-  .catch(()=>{if(priv){if(action==='vote')delete moje[p.key];else moje[p.key]=old;renderMine()}else{count(p,action==='vote'?-1:1);action==='vote'?mine.delete(p.key):mine.set(p.key,old);if(view==='duel')info()}toast(action==='vote'?'Posledný hlas sa neuložil. Skontroluj internet.':'Hlas sa nepodarilo vrátiť. Skontroluj internet.')}).finally(()=>waiting--)}
-addEventListener('beforeunload',e=>{if(waiting)e.preventDefault()});
+  .catch(()=>{if(priv){if(action==='vote')delete moje[p.key];else moje[p.key]=old;renderMine()}else{count(p,action==='vote'?-1:1);action==='vote'?mine.delete(p.key):mine.set(p.key,old);if(view==='duel')info()}toast(action==='vote'?'Posledný hlas sa neuložil. Skontroluj internet.':'Hlas sa nepodarilo vrátiť. Skontroluj internet.')}).finally(()=>{waiting--;rad=rad.filter(x=>x!==telo);ulozRad()})}
 
 /* ---------- duel ---------- */
 let who=null,dset='a',dgrp='',cur=null,prev=null,cnt=0,pending=null,focusId=null,lock=0;
