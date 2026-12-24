@@ -23,7 +23,7 @@ html.noc{background-image:url(../img/plaz-noc.jpg) !important;--acc:#ff7a45;--ca
 html.noc .top,html.noc .mbz{background:rgba(20,12,10,.65) !important}
 html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(12,8,10,.88))}
 </style>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -69,14 +69,15 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 
 <section id="v-moje" hidden>
 <div class="hd"><h1>Moje</h1><p class="mut">Túto časť vidíš len ty.</p></div>
+<div class="box sp0" id="ziad" hidden></div>
 <div class="box" id="lm"><div class="hd"><h2>Ktorý z tvojich je najlepší?</h2><p id="lminfo" class="mut"></p></div>
 <p class="mut">Výsledok vidíš len ty a do rebríčka Ľudia sa neráta. Tam rozhodujú ostatní.</p><div id="lmduel"></div><div id="lmrank"></div></div>
 <div class="box sp" id="medzi" hidden></div>
-<h2 class="sp">Moje outfity</h2>
+<div class="hd sp"><h2>Moje outfity</h2><button class="btn pat" id="uopen">Pridať fotku</button></div>
+<p class="mut" id="prazdno" hidden>Zatiaľ tu nič nemáš. Pridaj fotku svojho outfitu. Tvár z nej odstráni tvoj telefón ešte pred odoslaním.</p>
 <div id="mine"></div>
 <div class="box sp" id="krbox"></div>
-<div class="box sp" id="ziad" hidden></div>
-<div class="box sp"><h2>Prístup pre kamaráta</h2>
+<div class="box sp" id="pristup"><h2>Prístup pre kamaráta</h2>
 <p class="mut">Vytvor odkaz a pošli mu ho. Kto odkaz má, dostane sa dnu, preto ho nedávaj verejne. Zrušiť ho môžeš kedykoľvek.</p>
 <form id="ff" class="ctl"><label>Meno <input id="fn" maxlength="40" placeholder="Napríklad Peter" required></label><button class="btn pat">Vytvoriť odkaz</button></form>
 <div id="flink" hidden><p><b>Odkaz sa ukáže len raz, skopíruj si ho teraz.</b></p><input id="furl" readonly aria-label="Odkaz pre kamaráta"><button class="btn" id="fcopy">Skopírovať odkaz</button></div>
@@ -86,6 +87,26 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 </main>
 <div id="toast" role="status"></div>
 <dialog id="dlg" aria-label="Detail outfitu"></dialog>
-<script src="app.js?v=3"></script>
+<dialog id="up" aria-labelledby="uh"><form id="uform">
+<div class="hd"><h2 id="uh">Pridať fotku outfitu</h2><button type="button" class="link" id="uzavri">Zavrieť</button></div>
+<p class="mut">Tvár sa odstráni tu v zariadení. Pôvodná fotka sa nikam neposiela, uloží sa len výsledok, ktorý potvrdíš.</p>
+<div><label class="btn pat fil">Vybrať fotku<input type="file" id="ufile" accept="image/*"></label></div>
+<p id="umsg" role="status"></p>
+<div id="uedit" hidden><div>
+<div class="seg" id="urez" role="group" aria-label="Ako odstrániť tvár"><button type="button" data-w="hlava">Bez hlavy</button><button type="button" data-w="ciapka">Nechať šiltovku</button></div>
+<canvas id="ucv" tabindex="0" role="img" aria-label="Náhľad fotky, ktorá sa uloží. Posúva sa prstom alebo šípkami."></canvas>
+<label>Priblíženie <input type="range" id="uzoom" min="1" max="2.5" step=".01" value="1"></label>
+<label id="lkryt" hidden>Veľkosť krytu <input type="range" id="ukryt" min=".7" max="2" step=".01" value="1"></label></div>
+<div class="pol"><label>Názov outfitu <input id="uname" maxlength="60" placeholder="Napríklad ľanová košeľa a šortky" required></label>
+<label>Outfit je <select id="usex" required><option value="">Vyber</option><option value="m">Mužský</option><option value="z">Ženský</option></select></label>
+<label>Príležitosť <select id="uocc" required></select></label>
+<label>Teplota <select id="utemp" required></select></label>
+<label>Štýl <select id="ustyle" required></select></label>
+<label class="chk"><input type="checkbox" id="uvek" required><span>Mám aspoň 18 rokov a na fotke som ja.</span></label>
+<label class="chk"><input type="checkbox" id="usuhlas" required><span>Tvár na náhľade nevidno. Súhlasím s uložením fotky. Ostatní ju uvidia, až keď ju pošlem do súťaže, a kedykoľvek ju môžem zmazať.</span></label>
+<button class="btn pat" id="usend">Uložiť medzi moje</button></div></div>
+</form></dialog>
+<script src="nahrat.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
