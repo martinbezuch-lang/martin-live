@@ -23,7 +23,7 @@ html.noc{background-image:url(../img/plaz-noc.jpg) !important;--acc:#ff7a45;--ca
 html.noc .top,html.noc .mbz{background:rgba(20,12,10,.65) !important}
 html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(12,8,10,.88))}
 </style>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -35,15 +35,17 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 <section id="gate" class="box"><h1>👕 Outfit duel</h1><p id="gmsg" role="status">Načítavam…</p><div id="gbtn" class="row" hidden><a class="btn pat" href="../klub/">Prihlásiť sa cez Klub</a><button class="btn" id="retry">Skúsiť znova</button></div></section>
 
 <div id="web" hidden>
-<nav class="tabs" id="tabs" aria-label="Časti aplikácie"><a href="#duel">Duel</a><a href="#rebricek">Rebríček</a><a href="#moje" id="t-moje" hidden>Moje</a></nav>
+<div class="bar"><nav class="tabs" id="tabs" aria-label="Časti aplikácie"><a href="#duel">Duel</a><a href="#rebricek">Rebríček</a><a href="#moje" id="t-moje" hidden>Moje</a></nav>
+<div class="seg" id="kind" role="group" aria-label="Kto má outfit na sebe"><button data-w="model">Modely</button><button data-w="ludia">Ľudia</button></div></div>
 
 <section id="v-duel">
 <div class="hd"><h1 id="dq">Ktorý outfit je lepší?</h1><p id="qinfo" class="mut"></p></div>
 <p id="ask" role="alert" hidden>Najprv ťukni, či si žena alebo muž. Tvoj hlas sa potom započíta hneď.</p>
 <div class="ctl">
+<p id="ja" hidden>Hlasuješ ako <b id="jakto"></b>. <button class="link" id="jazmen">Zmeniť</button></p>
 <div class="seg" id="who" role="group" aria-label="Kto hlasuje"><button id="who-z" data-w="z">Som žena</button><button id="who-m" data-w="m">Som muž</button></div>
-<label>Outfity <select id="dset"><option value="a">Mužské aj ženské</option><option value="z">Ženské</option><option value="m">Mužské</option></select></label>
-<label>Kategória <select id="dgrp"></select></label>
+<label class="lenmod">Outfity <select id="dset"><option value="a">Mužské aj ženské</option><option value="z">Ženské</option><option value="m">Mužské</option></select></label>
+<label class="lenmod">Kategória <select id="dgrp"></select></label>
 </div>
 <div id="arena"></div>
 <div id="after" aria-live="polite"></div>
@@ -58,6 +60,7 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 <label>Štýl <select id="fs"></select></label>
 <label>Koho hlasy <select id="fwho"><option value="a">Všetkých</option><option value="z">Len žien</option><option value="m">Len mužov</option></select></label>
 </div>
+<p class="mut note">Elo je sila outfitu: každý začína na 1000, za výhru nad silnejším dostane viac bodov, remíza ich k sebe priblíži.</p>
 <details id="more"><summary>Kusy a farby</summary><div id="kusy"></div></details>
 <button id="fclear" class="link" hidden>Zrušiť filtre</button>
 <div id="grid"></div>
@@ -66,18 +69,20 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 
 <section id="v-moje" hidden>
 <div class="hd"><h1>Moje</h1><p class="mut">Túto časť vidíš len ty.</p></div>
-<div class="box"><h2>Prístup pre kamaráta</h2>
+<div class="box" id="lm"><div class="hd"><h2>Ktorý z tvojich je najlepší?</h2><p id="lminfo" class="mut"></p></div>
+<p class="mut">Výsledok vidíš len ty a do rebríčka Ľudia sa neráta. Tam rozhodujú ostatní.</p><div id="lmduel"></div><div id="lmrank"></div></div>
+<h2 class="sp">Moje outfity</h2>
+<div id="mine"></div>
+<div class="box sp"><h2>Prístup pre kamaráta</h2>
 <p class="mut">Vytvor odkaz a pošli mu ho. Kto odkaz má, dostane sa dnu, preto ho nedávaj verejne. Zrušiť ho môžeš kedykoľvek.</p>
 <form id="ff" class="ctl"><label>Meno <input id="fn" maxlength="40" placeholder="Napríklad Peter" required></label><button class="btn pat">Vytvoriť odkaz</button></form>
 <div id="flink" hidden><p><b>Odkaz sa ukáže len raz, skopíruj si ho teraz.</b></p><input id="furl" readonly aria-label="Odkaz pre kamaráta"><button class="btn" id="fcopy">Skopírovať odkaz</button></div>
 <div id="flist"></div></div>
-<h2 class="sp">Moje outfity</h2>
-<div id="mine"></div>
 </section>
 </div>
 </main>
 <div id="toast" role="status"></div>
 <dialog id="dlg" aria-label="Detail outfitu"></dialog>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

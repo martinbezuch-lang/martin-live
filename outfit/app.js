@@ -17,7 +17,8 @@ const session=()=>{try{return JSON.parse(localStorage.getItem('mlive_me'))?.sess
 async function api(action,body={}){
  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,action,session:session(),...(body.key?{}:{key:ls.get('kluc',undefined)})})});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Server neodpovedá.'),{status:r.status});return d}
-let me,O=[],byId={},P=[],PK={},mine={z:new Set(),m:new Set()},elo={},aiStat={};
+let me,O=[],byId={},P=[],PK={},mine=new Set(),elo={},aiStat={};
+let kind=ls.get('druh','model')==='ludia'?'ludia':'model',L6=[],moje={};   // L6 = dvojice „len moje“, moje = {dvojica: výsledok}
 const loaded=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-loaded>10*36e5)location.reload()});   // odkazy na fotky platia 12 hodín
 let duels={};   // počet duelov každého outfitu od všetkých hlasujúcich
 const count=(p,x)=>p.ids.forEach(i=>duels[i]=(duels[i]||0)+x);
@@ -28,34 +29,39 @@ async function load(){
   // tie isté odkazy na fotky použijeme znova, aby ich prehliadač nesťahoval pri každej návšteve
   const c=ls.get('foto',null),old=c&&Date.now()-c.t<36e5?c.u:{},u={};d.items.forEach(o=>{for(const f of['img','photo'])if(o[f]){const k=o.id+f;o[f]=u[k]=old[k]||o[f]}});ls.set('foto',{t:Object.keys(old).length?c.t:Date.now(),u});
   O=d.items;byId=Object.fromEntries(O.map(o=>[o.id,o]));setElo(d);
-  P=[];const A=O.filter(o=>o.img);A.forEach((a,i)=>A.slice(i+1).forEach(b=>{if(a.sex!==b.sex)return;const ids=[a.id,b.id].sort(),same=a.p===b.p&&a.t===b.t;
-   P.push({key:ids.join('~'),ids,sex:a.sex,g:same?a.p+'|'+a.t:null,tip:same&&a.r!=null&&b.r!=null&&a.r!==b.r?(a.r<b.r?a.id:b.id):null})}));
+  P=[];const A=O.filter(o=>o.img&&(o.on||o.kind==='ludia'));L6=[];A.forEach((a,i)=>A.slice(i+1).forEach(b=>{if(a.sex!==b.sex||a.kind!==b.kind)return;const ids=[a.id,b.id].sort(),same=a.p===b.p&&a.t===b.t,lud=a.kind==='ludia';
+   // o vlastných fotkách medzi ľuďmi admin nerozhoduje, porovná si ich len pre seba v Moje
+   if(lud&&me.admin&&a.own&&b.own){L6.push({key:ids.join('~'),ids});return}
+   if(!a.on||!b.on)return;
+   P.push({key:ids.join('~'),ids,sex:a.sex,kind:a.kind,g:same&&!lud?a.p+'|'+a.t:null,tip:same&&a.r!=null&&b.r!=null&&a.r!==b.r?(a.r<b.r?a.id:b.id):null})}));
   PK=Object.fromEntries(P.map(p=>[p.key,p]));
-  mine={z:new Set(),m:new Set()};d.votes.forEach(v=>mine[v.who].add(v.a+'~'+v.b));
+  mine=new Set(d.votes.map(v=>v.a+'~'+v.b));moje=Object.fromEntries((d.moje||[]).map(v=>[v.a+'~'+v.b,+v.res]));who=me.who||who;
   $('gate').hidden=true;$('web').hidden=false;$('t-moje').hidden=!me.admin;fillDuel();next();route()}
  catch(e){$('gbtn').hidden=false;
   $('gmsg').textContent=e.status!==401?'Aplikácia sa nenačítala. Skontroluj internet a skús to znova.':ls.get('kluc',null)?'Tento odkaz už neplatí. Vypýtaj si od Martina nový.':'Táto aplikácia zatiaľ nie je verejná. Dostane sa sem len Martin a ten, komu poslal odkaz.'}}
 $('retry').addEventListener('click',load);
 // Hlasy idú na server po jednom v poradí, takže Vrátiť hlas nikdy nepredbehne samotný hlas.
 let queue=Promise.resolve(),waiting=0;
-function send(action,p,w,res){waiting++;
- const go=()=>api(action,{who:w,a:p.ids[0],b:p.ids[1],res});
+function send(action,p,w,res,priv){waiting++;const old=priv&&moje[p.key];if(priv){if(action==='vote')moje[p.key]=res;else delete moje[p.key]}
+ const go=()=>api(action,{who:w,a:p.ids[0],b:p.ids[1],res,priv});
  queue=queue.then(()=>go().catch(e=>{if(e.status&&e.status<500)throw e;return new Promise(r=>setTimeout(r,1500)).then(go)}))
-  .catch(()=>{count(p,action==='vote'?-1:1);action==='vote'?mine[w].delete(p.key):mine[w].add(p.key);toast(action==='vote'?'Posledný hlas sa neuložil. Skontroluj internet.':'Hlas sa nepodarilo vrátiť. Skontroluj internet.')}).finally(()=>waiting--)}
+  .catch(()=>{if(priv){if(action==='vote')delete moje[p.key];else moje[p.key]=old;renderMine()}else{count(p,action==='vote'?-1:1);action==='vote'?mine.delete(p.key):mine.add(p.key)}toast(action==='vote'?'Posledný hlas sa neuložil. Skontroluj internet.':'Hlas sa nepodarilo vrátiť. Skontroluj internet.')}).finally(()=>waiting--)}
 addEventListener('beforeunload',e=>{if(waiting)e.preventDefault()});
 
 /* ---------- duel ---------- */
-let who=ls.get('kto',null),dset='a',dgrp='',cur=null,prev=null,cnt=0,kolo=[],pending=null,focusId=null,lock=0;
+let who=null,dset='a',dgrp='',cur=null,prev=null,cnt=0,kolo=[],pending=null,focusId=null,lock=0;
 // kým nevieme, kto hlasuje, je voľba nad fotkami; potom ide pod ne, aby bol celý duel hneď vidno
 const place=()=>{const c=$('who').parentNode;who?$('after').after(c):$('arena').before(c)};
 const press=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===v));
-const pool=()=>P.filter(p=>(dset==='a'||p.sex===dset)&&(!dgrp||p.g===dgrp));
-const left=()=>pool().filter(p=>!who||!mine[who].has(p.key));
+const pool=()=>P.filter(p=>p.kind===kind&&(dset==='a'||p.sex===dset)&&(!dgrp||p.g===dgrp));
+const left=()=>pool().filter(p=>!mine.has(p.key));
 const gname=g=>{const[p,t]=g.split('|');return cap(p)+', '+t};
 const ask=p=>{if(!p.g)return'Čo sa ti páči viac?';const[o,t]=p.g.split('|');return`Čo je lepšie ${NA[o]||'na '+o} pri ${t[0]==='D'?'teplote do'+t.slice(2):t}?`};
 const srt=(a,b)=>{const[p,t]=a.split('|'),[q,u]=b.split('|');return PRI.indexOf(p)-PRI.indexOf(q)||TEP.indexOf(t)-TEP.indexOf(u)};
-function fillDuel(){$('dset').value=dset;const G=[...new Set(P.filter(p=>p.g&&(dset==='a'||p.sex===dset)).map(p=>p.g))].sort(srt);if(!G.includes(dgrp))dgrp='';
- $('dgrp').innerHTML='<option value="">Všetko</option>'+G.map(g=>`<option value="${esc(g)}">${esc(gname(g))}</option>`).join('');$('dgrp').value=dgrp;press('who',who);place()}
+function fillDuel(){$('dset').value=dset;const G=[...new Set(P.filter(p=>p.kind===kind&&p.g&&(dset==='a'||p.sex===dset)).map(p=>p.g))].sort(srt);if(!G.includes(dgrp))dgrp='';
+ $('dgrp').innerHTML='<option value="">Všetko</option>'+G.map(g=>`<option value="${esc(g)}">${esc(gname(g))}</option>`).join('');$('dgrp').value=dgrp;press('who',who);press('kind',kind);document.querySelectorAll('.lenmod').forEach(x=>x.hidden=kind!=='model');whoUi(!who);place()}
+const whoUi=open=>{$('who').hidden=!open;$('ja').hidden=open;$('jakto').textContent=who==='z'?'žena':'muž'};
+const pairHtml=(ids,mix)=>`<div class="pair ${byId[ids[0]].kind}">`+ids.map(i=>{const o=byId[i];return`<button class="pick" data-v="${i}"><img src="${esc(o.img)}" alt=""><span>${esc(o.n)}${mix?`<small>${esc(cap(o.p))}, ${esc(o.t)}</small>`:''}</span></button>`}).join('')+'<div class="vs" aria-hidden="true">vs</div><button class="btn eq" data-v="0">Rovnako</button></div>';
 function next(){let c=kolo.length<KOLO?left():[];
  if(focusId){const f=c.filter(p=>p.ids.includes(focusId)),g=f.filter(p=>p.g);focusId=null;if(f.length)c=g.length?g:f}
  else{const mix=cnt%MIX===MIX-1,G=c.filter(p=>!p.g===mix);if(G.length)c=G;
@@ -71,8 +77,8 @@ const seen={};
 function renderDuel(){const L=left();$('ask').hidden=!pending;
  $('dq').textContent=cur?ask(cur):kolo.length?'Kolo je za tebou':'Ktorý outfit je lepší?';
  $('qinfo').textContent=cur?`Duel ${kolo.length+1} z ${Math.min(KOLO,kolo.length+L.length)}`:'';
- $('arena').innerHTML=cur?'<div class="pair">'+cur.show.map(i=>{const o=byId[i];return`<button class="pick" data-v="${i}"><img src="${esc(o.img)}" alt=""><span>${esc(o.n)}${cur.g?'':`<small>${esc(cap(o.p))}, ${esc(o.t)}</small>`}</span></button>`}).join('')+'<div class="vs" aria-hidden="true">vs</div></div><div class="row"><button class="btn" data-v="0">Rovnako</button></div>'
-  :kolo.length?summary(L.length):`<div class="box"><h2>${pool().length?'Hotovo, tu už máš za sebou všetky duely':'Tu zatiaľ nie je čo porovnávať'}</h2><p>Vyber hore inú kategóriu alebo si pozri rebríček.</p><div><button class="btn pat" data-a="rank">Pozrieť rebríček</button></div></div>`;
+ $('arena').innerHTML=cur?pairHtml(cur.show,!cur.g)
+  :kolo.length?summary(L.length):kind==='ludia'&&me.admin&&!pool().length?'<div class="box"><h2>Zatiaľ tu súťažia len tvoje fotky</h2><p>O nich tu rozhodujú ostatní, aby si si nedvíhal vlastné skóre. Sám si ich porovnáš v časti Moje.</p><div><a class="btn pat" href="#moje">Porovnať moje outfity</a></div></div>':`<div class="box"><h2>${pool().length?'Hotovo, tu už máš za sebou všetky duely':'Tu zatiaľ nie je čo porovnávať'}</h2><p>Vyber hore inú kategóriu alebo si pozri rebríček.</p><div><button class="btn pat" data-a="rank">Pozrieť rebríček</button></div></div>`;
  renderAfter();
  // ďalšie fotky sa načítajú vopred, aby výmena neblikla
  if(cur)L.filter(p=>p.sex===cur.sex&&p.g===cur.g).slice(0,40).flatMap(p=>p.ids).filter(i=>!seen[i]).slice(0,8).forEach(i=>{seen[i]=new Image();seen[i].src=byId[i].img})}
@@ -91,16 +97,18 @@ function vote(v){if(!cur||performance.now()<lock)return;
  if(!who){pending=v;$('ask').hidden=false;$('ask').scrollIntoView({block:'center'});$('who-z').focus({preventScroll:true});return}
  lock=performance.now()+350;   // dvojité ťuknutie nesmie zahlasovať aj v ďalšom dueli
  const kb=document.activeElement?.matches?.('.pick:focus-visible');
- pending=null;mine[who].add(cur.key);count(cur,1);send('vote',cur,who,v==='0'?.5:v===cur.ids[0]?1:0);
+ pending=null;mine.add(cur.key);count(cur,1);send('vote',cur,who,v==='0'?.5:v===cur.ids[0]?1:0);
  prev={p:cur,v,who};cnt++;kolo.push([cur.key,v]);next();if(!cur)scrollTo(0,0);if(kb)(document.querySelector('.pick')||$('more10'))?.focus({preventScroll:true})}
 const reset=()=>{pending=null;cur=prev=null;cnt=0;kolo=[]};
 $('v-duel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(b.dataset.v)vote(b.dataset.v);
- if(a==='undo'){mine[prev.who].delete(prev.p.key);count(prev.p,-1);send('undo',prev.p,prev.who);cur=prev.p;prev=null;lock=0;kolo.pop();cnt=Math.max(0,cnt-1);renderDuel()}
+ if(a==='undo'){mine.delete(prev.p.key);count(prev.p,-1);send('undo',prev.p,prev.who);cur=prev.p;prev=null;lock=0;kolo.pop();cnt=Math.max(0,cnt-1);renderDuel()}
  if(a==='round'){kolo=[];next();scrollTo(0,0)}
  if(a==='rank'){if(dset!=='a')F.sex=dset;if(dgrp)[F.p,F.t]=dgrp.split('|');location.hash='rebricek'}});
-$('who').addEventListener('click',e=>{const w=e.target.dataset.w;if(!w)return;who=w;ls.set('kto',w);press('who',w);place();const v=pending;reset2();
- if(v!=null&&cur&&!mine[w].has(cur.key))vote(v);else if(!cur||mine[w].has(cur.key))next();else renderDuel()});
+$('who').addEventListener('click',e=>{const w=e.target.dataset.w;if(!w)return;who=w;press('who',w);whoUi(false);place();queue=queue.then(()=>api('who',{who:w})).catch(()=>toast('Nastavenie sa neuložilo. Skontroluj internet.'));const v=pending;reset2();
+ if(v!=null&&cur)vote(v);else if(!cur||mine.has(cur.key))next();else renderDuel()});
+$('jazmen').addEventListener('click',()=>whoUi(true));
+$('kind').addEventListener('click',e=>{const k=e.target.dataset.w;if(!k||k===kind)return;kind=k;ls.set('druh',k);dset='a';dgrp='';F={...F,t:'',p:'',s:'',k:{}};if(!base(F).length)F.sex=F.sex==='z'?'m':'z';reset();fillDuel();next();if(view==='rebricek')renderRank()});
 const reset2=()=>{pending=null;prev=null;kolo=[];cnt=0};
 $('dset').addEventListener('change',e=>{dset=e.target.value;dgrp='';reset();fillDuel();next()});
 $('dgrp').addEventListener('change',e=>{dgrp=e.target.value;reset();next()});
@@ -110,14 +118,14 @@ addEventListener('keydown',e=>{if(view!=='duel'||$('dlg').open||/SELECT|INPUT/.t
 /* ---------- rebríček s filtrami ---------- */
 let F={sex:'z',who:'a',t:'',p:'',s:'',k:{}};   // k: {druh:[farby]}, [] = ľubovoľná farba
 const hit=(o,k)=>Object.entries(k).every(([d,f])=>o.k.some(x=>x.d===d&&(!f.length||f.includes(x.f))));
-const base=f=>O.filter(o=>o.img&&o.sex===f.sex&&(!f.t||o.t===f.t)&&(!f.p||o.p===f.p)&&(!f.s||o.s===f.s));
+const base=f=>O.filter(o=>o.img&&o.on&&o.kind===kind&&o.sex===f.sex&&(!f.t||o.t===f.t)&&(!f.p||o.p===f.p)&&(!f.s||o.s===f.s));
 // Skóre v kategórii vidia všetci, celkové (bez vybranej príležitosti) len admin.
-const E=(o,w=F.who,scope=F.p||!me.admin?'kat':'all')=>elo[o.id+w+scope]||{r:1000,n:0,w:0};
+const E=(o,w=F.who,scope=kind==='model'&&(F.p||!me.admin)?'kat':'all')=>elo[o.id+w+scope]||{r:1000,n:0,w:0};
 // ostatní porovnávajú vždy v jednej príležitosti, body z rôznych sa miešať nedajú
-function needP(){if(me.admin||F.p&&base({...F,t:'',s:''}).length)return;const c=O.filter(o=>o.img&&o.sex===F.sex).map(o=>o.p);F.p=PRI.find(p=>c.includes(p))||c[0]||''}
+function needP(){if(me.admin||kind==='ludia'||F.p&&base({...F,t:'',s:''}).length)return;const c=O.filter(o=>o.img&&o.on&&o.kind===kind&&o.sex===F.sex).map(o=>o.p);F.p=PRI.find(p=>c.includes(p))||c[0]||''}
 function opts(id,key,order){const c={};base({...F,[key]:''}).filter(o=>hit(o,F.k)).forEach(o=>c[o[key]]=(c[o[key]]||0)+1);if(F[key]&&!c[F[key]])c[F[key]]=0;
  const ks=Object.keys(c).sort((a,b)=>order?order.indexOf(a)-order.indexOf(b):a.localeCompare(b,'sk'));
- $(id).innerHTML=(key==='p'&&!me.admin?'':'<option value="">Všetky</option>')+ks.map(k=>`<option value="${esc(k)}">${esc(cap(k))} (${c[k]})</option>`).join('');$(id).value=F[key]}
+ $(id).innerHTML=(key==='p'&&!me.admin&&kind==='model'?'':'<option value="">Všetky</option>')+ks.map(k=>`<option value="${esc(k)}">${esc(cap(k))} (${c[k]})</option>`).join('');$(id).value=F[key]}
 function renderRank(){needP();press('fsex',F.sex);opts('ft','t',TEP);opts('fp','p',PRI);opts('fs','s');$('fwho').value=F.who;
  const B=base(F),druhy=[...new Set([...B.flatMap(o=>o.k.map(x=>x.d)),...Object.keys(F.k)])],cast=d=>O.flatMap(o=>o.k).find(k=>k.d===d).c;
  // počet pri každej voľbe ráta s ostatnými zapnutými filtrami
@@ -126,33 +134,49 @@ function renderRank(){needP();press('fsex',F.sex);opts('ft','t',TEP);opts('fp','
  const ROW=r=>`<div class="kus"><button class="fch" data-d="${esc(r.d)}" aria-pressed="${!!F.k[r.d]&&!F.k[r.d].length}">${esc(r.d)} (${r.any})</button>${r.fs.map(([f,n])=>`<button class="fch" data-d="${esc(r.d)}" data-f="${esc(f)}" aria-pressed="${!!F.k[r.d]?.includes(f)}" aria-label="${esc(r.d)}, ${esc(f)}, ${n}"><i style="background:${HEX[f]}"></i>${esc(f)} (${n})</button>`).join('')}</div>`;
  $('kusy').innerHTML=[['vrch','Vrch'],['šaty','Šaty a overaly'],['spodok','Spodok'],['topánky','Topánky'],['ponožky','Ponožky'],['doplnok','Doplnky']].map(([c,n])=>{const R=rows.filter(r=>cast(r.d)===c);return R.length?`<h3>${n}</h3>`+R.map(ROW).join(''):''}).join('');
  const L=B.filter(o=>hit(o,F.k)).sort((a,b)=>!!E(b).n-!!E(a).n||E(b).r-E(a).r);
- $('fclear').hidden=!(F.t||F.p&&me.admin||F.s||Object.keys(F.k).length);
- $('rinfo').textContent=plural(L.length,'outfit','outfity','outfitov')+(F.p?', body len z duelov v tejto kategórii':', body zo všetkých duelov');
- $('grid').innerHTML=L.map((o,i)=>{const e=E(o);return`<button class="of" data-o="${o.id}">${e.n?`<b>${i+1}.</b>`:''}<img src="${esc(o.img)}" alt="" loading="lazy"><h3>${esc(o.n)}</h3><small class="pt">${e.n?`${Math.round(e.r)} bodov`:'zatiaľ bez hlasov'}${e.n&&e.n<MALO?', zatiaľ málo hlasov':''}</small><small>${esc(cap(o.p))}, ${esc(o.t)}${o.own?', Martinov':''}</small></button>`}).join('')||'<p style="grid-column:1/-1">Takú kombináciu zatiaľ nemáme. Uber jeden filter.</p>';
+ $('fclear').hidden=!(F.t||F.p&&(me.admin||kind==='ludia')||F.s||Object.keys(F.k).length);
+ $('rinfo').textContent=plural(L.length,'outfit','outfity','outfitov')+(kind==='ludia'?', Elo z duelov skutočných fotiek':F.p?', Elo len z duelov v tejto kategórii':', Elo zo všetkých duelov');
+ $('grid').innerHTML=L.map((o,i)=>{const e=E(o);return`<button class="of" data-o="${o.id}">${e.n?`<b>${i+1}.</b>`:''}<img class="${o.kind}" src="${esc(o.img)}" alt="" loading="lazy"><h3>${esc(o.n)}</h3><small class="pt">${e.n?`Elo ${Math.round(e.r)}`:'Zatiaľ bez duelu'}</small><small>${e.n?plural(e.n,'duel','duely','duelov')+(e.n<MALO?', predbežné':''):'Elo začne na 1000'}</small><small>${esc(cap(o.p))}, ${esc(o.t)}${o.own?', Martinov':''}</small></button>`}).join('')||'<p style="grid-column:1/-1">Takú kombináciu zatiaľ nemáme. Uber jeden filter.</p>';
  const ws=F.who==='a'?['z','m']:[F.who],n=ws.reduce((s,w)=>s+(aiStat[w]?.n||0),0),ok=ws.reduce((s,w)=>s+(aiStat[w]?.ok||0),0);
  $('aivs').innerHTML=n?`<p><strong>${ok} z ${n}</strong></p><p>Toľkokrát ${{a:'ľudia',z:'ženy',m:'muži'}[F.who]} vybrali rovnako ako AI.${n<30?' Zatiaľ je to primálo hlasov, môže to byť náhoda.':''}</p>`:'<p>AI má na každý duel v rovnakej kategórii vopred uložený tip. Skóre sa ukáže po prvom hlase.</p>'}
 async function refresh(){await queue;try{setElo(await api('elo'));if(view==='rebricek')renderRank();if(view==='moje')renderMine()}catch{toast('Najnovšie body sa nenačítali.')}}
 $('fsex').addEventListener('click',e=>{if(e.target.dataset.w){F={sex:e.target.dataset.w,who:F.who,t:'',p:F.p,s:'',k:{}};if(!base(F).length)F.p='';renderRank()}});
 for(const[i,k]of[['ft','t'],['fp','p'],['fs','s'],['fwho','who']])$(i).addEventListener('change',e=>{F[k]=e.target.value;renderRank()});
-$('fclear').addEventListener('click',()=>{F={...F,t:'',p:me.admin?'':F.p,s:'',k:{}};renderRank()});
+$('fclear').addEventListener('click',()=>{F={...F,t:'',p:me.admin||kind==='ludia'?'':F.p,s:'',k:{}};renderRank()});
 $('kusy').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{d,f}=b.dataset,on=b.getAttribute('aria-pressed')==='true';
  if(!f){if(on)delete F.k[d];else F.k[d]=[]}else{const a=(F.k[d]||[]).filter(x=>x!==f);if(!on)a.push(f);if(a.length)F.k[d]=a;else delete F.k[d]}
  renderRank();[...$('kusy').querySelectorAll('button')].find(x=>x.dataset.d===d&&x.dataset.f===f)?.focus({preventScroll:true})});
 $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)detail(b.dataset.o)});
-const voted=id=>['z','m'].some(w=>[...mine[w]].some(k=>k.split('~').includes(id)));
-const line=(o,w,s,l)=>{const e=E(o,w,s);return`${l}: ${e.n?`${Math.round(e.r)} bodov, výhry ${e.w} z ${e.n}`:'zatiaľ bez hlasov'}`};
-function detail(id){const o=byId[id];
+const voted=id=>[...mine].some(k=>k.split('~').includes(id));
+const line=(o,w,s,l)=>{const e=E(o,w,s);return`${l}: ${e.n?`Elo ${Math.round(e.r)}, výhry ${e.w} z ${e.n}`:'zatiaľ bez hlasov'}`};
+function detail(id){const o=byId[id],sc=o.kind==='ludia'?'all':'kat';
  $('dlg').innerHTML=`<div class="det"><img src="${esc(o.img)}" alt="${esc(o.n)}"><div><h2 tabindex="-1" style="outline:0">${esc(o.n)}</h2><p class="mut">${esc(cap(o.p))}, ${esc(o.t)}, ${esc(o.s)}</p>
  <ul>${o.k.map(x=>`<li>${esc(x.n)}, ${esc(x.o)}${x.v&&!x.n.includes(x.v)?', '+esc(x.v):''}</li>`).join('')}</ul>
- <p>${line(o,'a','kat','Všetci')}<br>${line(o,'z','kat','Ženy')}<br>${line(o,'m','kat','Muži')}${me.admin?'<br>'+line(o,'a','all','Celkovo aj so zmiešanými'):''}</p>
- ${voted(id)?'<div><h3>Hodnotenie AI</h3>'+aiHtml(o)+'</div>':'<p>Hodnotenie AI sa ukáže, keď o tomto outfite zahlasuješ. Inak by ti podsúvalo názor.</p>'}
- <div class="row"><button class="btn pat" data-duel="${id}">Poslať do duelu</button><button class="btn" data-close>Zavrieť</button></div></div></div>`;$('dlg').showModal();$('dlg').querySelector('h2').focus();$('dlg').scrollTop=0}
+ <p>${line(o,'a',sc,'Všetci')}<br>${line(o,'z',sc,'Ženy')}<br>${line(o,'m',sc,'Muži')}${me.admin&&sc==='kat'?'<br>'+line(o,'a','all','Celkovo aj so zmiešanými'):''}</p>
+ ${voted(id)||me.admin&&o.own?'<div><h3>Hodnotenie AI</h3>'+aiHtml(o)+'</div>':'<p>Hodnotenie AI sa ukáže, keď o tomto outfite zahlasuješ. Inak by ti podsúvalo názor.</p>'}
+ <div class="row">${left().some(p=>p.ids.includes(id))||P.some(p=>p.kind===o.kind&&p.ids.includes(id)&&!mine.has(p.key))?`<button class="btn pat" data-duel="${id}">Porovnať v dueli</button>`:''}<button class="btn" data-close>Zavrieť</button></div></div></div>`;$('dlg').showModal();$('dlg').querySelector('h2').focus();$('dlg').scrollTop=0}
 const toDuel=id=>{dset=byId[id].sex;dgrp='';focusId=id;reset();fillDuel();next();location.hash='duel'};
 $('dlg').addEventListener('click',e=>{const d=e.target.dataset;if(e.target===$('dlg')||'close'in d)$('dlg').close();if(d.duel){$('dlg').close();toDuel(d.duel)}});
 
 /* ---------- moje (len admin) ---------- */
-function renderMine(){$('mine').innerHTML=O.filter(o=>o.own).map(o=>`<article class="my"><div>${o.img?`<img src="${esc(o.img)}" alt="Outfit na modelovi"><small>Na modelovi</small>`:''}${o.photo?`<img src="${esc(o.photo)}" alt="Fotka outfitu bez hlavy"><small>Tvoja fotka</small>`:''}</div><div><h3>${esc(o.n)}</h3><p class="mut">${esc(cap(o.p))}, ${esc(o.t)}, ${esc(o.s)}</p><p>${o.img?line(o,'a','all','Ľudia'):'Do duelov pôjde, keď bude oblečený na modelovi.'}</p>${aiHtml(o)}${o.img?`<button class="link" data-duel="${o.id}">Poslať do duelu</button>`:''}</div></article>`).join('')}
-$('mine').addEventListener('click',e=>{if(e.target.dataset.duel)toDuel(e.target.dataset.duel)});
+let lm=null,lmPrev=null,sure=null;
+// Každá súťaž má vlastný stav. Fotka človeka sa dá stiahnuť, verzia na modelovi po odoslaní zostáva.
+const stav=(o,sc)=>{const l=o.kind==='ludia',e=E(o,'a',sc),q=sure===o.id;return`<div class="st"><b>${l?'Ľudia':'Modely'}: ${o.on?'✓ v súťaži':'nesúťaží'}</b>${o.on?`${e.n?`Elo ${Math.round(e.r)}, výhry ${e.w} z ${e.n}`:'Čaká na prvý hlas.'}${l?'':'<br><small>Zostáva v súťaži natrvalo.</small>'}`:l?'':'<small>Po odoslaní sa už stiahnuť nedá.</small>'}${o.on?(l?`<button class="link" data-on="0" data-id="${o.id}">${q?'Naozaj stiahnuť?':'Stiahnuť zo súťaže'}</button>`:''):`<button class="btn pat" data-on="1" data-id="${o.id}">${q?'Naozaj poslať natrvalo?':'Poslať do súťaže '+(l?'Ľudia':'Modely')}</button>`}</div>`};
+$('mine').addEventListener('click',async e=>{const d=e.target.dataset;if(d.on==null)return;const o=byId[d.id],on=d.on==='1';
+ if((!on||o.kind==='model')&&sure!==o.id){sure=o.id;renderMine();return}
+ sure=null;e.target.disabled=true;try{await api('item_on',{id:o.id,on});await load()}catch(x){toast('Zmena sa neuložila. Skús to znova.');renderMine()}});
+function renderMine(){const B=O.filter(o=>o.own&&o.kind==='ludia');
+ $('mine').innerHTML=B.map(o=>{const m=byId[o.id.replace(/-foto$/,'')];return`<article class="my"><div><img class="ludia" src="${esc(o.img)}" alt="Fotka outfitu bez tváre"><small>V časti Ľudia</small>${m?.img?`<img src="${esc(m.img)}" alt="Outfit na modelovi"><small>V časti Modely</small>`:''}</div><div><h3>${esc(o.n)}</h3><p class="mut">${esc(cap(o.p))}, ${esc(o.t)}, ${esc(o.s)}</p>${stav(o,'all')}${m?.img?stav(m,'kat'):'<div class="st"><b>Modely</b>Chýba verzia na modelovi, preto tu ešte nesúťaží.</div>'}${aiHtml(o)}</div></article>`}).join('');
+ // Len moje: každý s každým, výsledok sa ráta tu a do rebríčka nejde
+ const left=L6.filter(p=>!(p.key in moje)),done=L6.length-left.length;$('lm').hidden=!L6.length;$('lminfo').textContent=left.length?`Duel ${done+1} z ${L6.length}`:'';
+ if(!lm||lm.key in moje){const n={};Object.keys(moje).forEach(k=>k.split('~').forEach(i=>n[i]=(n[i]||0)+1));const sc=p=>(n[p.ids[0]]||0)+(n[p.ids[1]]||0)+Math.random();
+  const p=left.map(p=>[sc(p),p]).sort((a,b)=>a[0]-b[0])[0]?.[1];lm=p?{...p,show:Math.random()<.5?p.ids:[...p.ids].reverse()}:null}
+ $('lmduel').innerHTML=(lm?pairHtml(lm.show,true):'')+(lmPrev?'<button class="link" data-back>Vrátiť posledný hlas</button>':'');
+ const S=B.map(o=>{let s=0,n=0;for(const[k,r]of Object.entries(moje)){const x=k.split('~').indexOf(o.id);if(x>=0){n++;s+=x?1-r:r}}return{o,s,n}}).sort((a,b)=>b.s/(b.n||1)-a.s/(a.n||1)||b.n-a.n);
+ $('lmrank').innerHTML=done?`<h3>${left.length?'Tvoje priebežné poradie':'Tvoje poradie'}</h3><ol>${S.map(x=>`<li><img class="ludia" src="${esc(x.o.img)}" alt=""><span>${esc(x.o.n)}<small>${x.n?`${String(x.s).replace('.',',')} b. z ${x.n}`:'ešte bez duelu'}</small></span></li>`).join('')}</ol><small>Výhra je bod, „Rovnako“ pol bodu.</small>`:''}
+$('lm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||performance.now()<lock)return;lock=performance.now()+350;
+ if(b.dataset.v){const v=b.dataset.v;send('vote',lm,who||'m',v==='0'?.5:v===lm.ids[0]?1:0,true);lmPrev=lm;renderMine()}
+ else if('back'in b.dataset){const p=lmPrev;lmPrev=null;send('undo',p,who||'m',0,true);lm=p;renderMine()}});
 const day=t=>new Date(t).toLocaleDateString('sk');
 async function friends(){try{const{friends:f}=await api('friend_list');
  $('flist').innerHTML=f.map(x=>`<div class="fr"><span>${esc(x.name)}<small>${x.last_seen?'Naposledy tu bol odkaz použitý '+day(x.last_seen):'Odkaz ešte nikto neotvoril'}</small></span><button class="link" data-id="${esc(x.id)}">Zrušiť prístup</button></div>`).join('')}catch{toast('Zoznam prístupov sa nenačítal.')}}
@@ -165,7 +189,7 @@ $('flist').addEventListener('click',async e=>{const id=e.target.dataset.id;if(!i
 /* ---------- prepínanie ---------- */
 let view='duel';
 function route(){if(!me)return;const h=location.hash.slice(1);view=h==='rebricek'||h==='moje'&&me.admin?h:'duel';
- for(const v of['duel','rebricek','moje'])$('v-'+v).hidden=v!==view;
+ for(const v of['duel','rebricek','moje'])$('v-'+v).hidden=v!==view;$('kind').hidden=view==='moje';
  document.querySelectorAll('#tabs a').forEach(a=>a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(view==='rebricek'){renderRank();refresh()}if(view==='moje'){renderMine();refresh();friends()}scrollTo(0,0)}
 addEventListener('hashchange',route);load();

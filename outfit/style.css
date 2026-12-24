@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--in:#111b2e;--mut:#bcc6de;--wash:#cfccc0}
 [hidden]{display:none!important}p{margin:0}img{display:block;max-width:100%}
 main{padding-top:14px}h1{font-size:clamp(25px,4.6vw,40px);text-wrap:balance}h2{font-size:23px}h3{font-size:17px;line-height:1.25}
-.tabs{display:flex;gap:6px;margin-bottom:14px}.tabs a{padding:10px 18px;min-height:44px;border-radius:999px;background:#1b2b57;text-decoration:none;font-weight:600}.tabs a[aria-current]{background:var(--acc);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin-bottom:12px}.tabs{display:flex;gap:6px}.tabs a{padding:10px 18px;min-height:44px;border-radius:999px;background:#1b2b57;text-decoration:none;font-weight:600}.tabs a[aria-current]{background:var(--acc);color:#fff}
 .hd{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .sp{margin:28px 0 14px}
@@ -16,8 +16,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 #ask{background:var(--acc);color:#fff;font-weight:600;padding:10px 14px;border-radius:10px;margin-bottom:12px}
 /* duel: celá postava aj s topánkami, názov pod fotkou */
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-radius:16px;overflow:hidden;background:#0a1430;border:1px solid var(--line);position:relative}
-.pick{display:grid;grid-template-rows:1fr auto;padding:0;border:0;background:var(--wash)}
-.pick img{width:100%;aspect-ratio:9/16;max-height:max(420px,calc(100svh - 350px));object-fit:contain}
+.pick{display:grid;grid-template-rows:auto 1fr;padding:0;border:0;background:#0f1d42}
+.pick img{width:100%;aspect-ratio:9/16;object-fit:cover}.pair.ludia img,img.ludia{aspect-ratio:.512!important}
 .pick span{background:#0f1d42;color:#fff;padding:9px 10px;font-size:15px;line-height:1.25;font-weight:600;min-height:58px;display:grid;place-items:center;align-content:center;text-align:center}
 .pick small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
 .pick:focus-visible{outline-offset:-5px;outline-color:var(--acc)}
@@ -28,6 +28,10 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 dl{margin:6px 0 0;display:grid;gap:6px}dt{font-size:14px;color:var(--mut);font-weight:600}dd{margin:0}
 .kolo{gap:20px}.top3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:540px;margin-top:10px}figure{margin:0}.top3 img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:var(--wash)}figcaption{font-size:14px;line-height:1.3;margin-top:6px}small{display:block;font-size:14px;color:var(--mut)}
 #after+.ctl{margin-top:16px}
+/* počítač: fotky tesne vedľa seba, celé na jednu obrazovku, Rovnako medzi názvami */
+@media(min-width:621px){.pair{--h:clamp(340px,calc(100svh - 268px),900px);width:max-content;margin-inline:auto;gap:0}.pair .pick img{height:var(--h);width:auto}.pair .pick{width:calc(var(--h)*9/16)}.pair.ludia .pick{width:calc(var(--h)*.512)}
+.pick span{padding-inline:8px 66px}.pick~.pick span{padding-inline:66px 8px}.eq{position:absolute;left:50%;bottom:8px;translate:-50% 0;padding-inline:14px;background:#2b4286}
+.hd h1{font-size:30px}#v-duel .hd,#after,#v-duel .ctl{max-width:860px;margin-inline:auto}}
 /* rebríček */
 #more{border-block:1px solid var(--line);margin-bottom:14px}#kusy h3{margin-top:12px}
 .kus{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
@@ -36,17 +40,19 @@ dl{margin:6px 0 0;display:grid;gap:6px}dt{font-size:14px;color:var(--mut);font-w
 .of{display:block;text-align:left;border:0;padding:0;background:none;align-self:start;position:relative}
 .of img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:var(--wash);margin-bottom:8px}
 .of>b{position:absolute;left:8px;top:8px;min-width:36px;height:36px;padding:0 8px;border-radius:18px;background:#0a1430;color:#fff;font:800 18px "Red Hat Display",sans-serif;display:grid;place-items:center}
-.of .pt{color:var(--ink);font-weight:600}
+.of .pt{color:var(--ink);font:800 19px "Red Hat Display",sans-serif}
 .ai{margin-top:28px}.ai strong{font:800 38px "Red Hat Display",sans-serif}
 /* moje */
 #mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:22px}
 .my{display:grid;grid-template-columns:132px 1fr;gap:14px;align-content:start}.my img{width:132px;aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:10px}.my small{margin:4px 0 10px}.my dd{font-size:15px;line-height:1.4}
-#ff{margin:0}#flink{display:grid;gap:8px;justify-items:start}#furl{width:100%}
+#lm .hd{margin:0}#lm ol{margin:10px 0;padding:0;list-style:none;counter-reset:p;display:grid;gap:8px}#lm li{counter-increment:p;display:grid;grid-template-columns:30px 44px 1fr;gap:10px;align-items:center}#lm li::before{content:counter(p)".";font:800 20px "Red Hat Display",sans-serif}#lm li img{width:44px;object-fit:cover;border-radius:6px}.note{max-width:75ch;margin-bottom:10px;font-size:15px}
+.box.sp{margin-top:28px}.st{border-top:1px solid var(--line);padding:8px 0}.st b{display:block}#ff{margin:0}#flink{display:grid;gap:8px;justify-items:start}#furl{width:100%}
 .fr{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:6px 0}
 dialog{border:1px solid var(--line);border-radius:16px;padding:0;background:#0f1d42;color:var(--ink);width:min(820px,calc(100vw - 24px));max-height:92dvh;overflow:auto}dialog::backdrop{background:#050a1acc}
 .det{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.det>img{width:100%;height:100%;object-fit:cover;object-position:top}.det>div{padding:20px;display:grid;gap:14px;align-content:start;justify-items:start}ul{margin:0;padding-left:20px}
 #toast{position:fixed;left:50%;bottom:18px;translate:-50% 0;background:var(--acc);color:#fff;font-weight:600;padding:10px 18px;border-radius:12px;width:max-content;max-width:calc(100vw - 32px);z-index:9}#toast:empty{display:none}
 @media(max-width:620px){main{padding-inline:14px}.tabs a{flex:1;text-align:center;padding-inline:6px}h1{font-size:23px}
 .ctl label{flex:1 1 40%}.ctl select,.ctl input{width:100%}.seg{flex:1 1 100%}.seg button{flex:1}
-.pick img{max-height:max(260px,calc(100svh - 410px))}.pick span{font-size:14px;min-height:62px}.vs{width:44px;height:44px;font-size:16px}
+.pair{--h:min(max(240px,calc(100svh - 385px)),calc((100vw - 30px)*8/9));width:max-content;margin-inline:auto;gap:0;overflow:visible;border:0;background:none}.pick{width:calc(var(--h)*9/16);overflow:hidden;border-radius:14px 0 0 0}.pick~.pick{border-radius:0 14px 0 0}.pair.ludia .pick{width:calc(var(--h)*.512)}.eq{grid-column:1/-1;justify-self:center;margin:8px 0}
+.bar{flex-wrap:nowrap;gap:6px}.bar .tabs{gap:2px;flex:1}.bar .tabs a{flex:1 1 auto;font-size:15px;padding:10px 7px;display:grid;place-items:center}.bar .seg{flex:none}.bar .seg button{flex:none;padding:6px 9px;font-size:15px}.pick span{font-size:14px;min-height:62px;padding:6px}.vs{width:44px;height:44px;font-size:16px}
 .two{gap:12px}.det{grid-template-columns:1fr}.det>img{height:46vh;object-fit:contain;background:var(--wash)}.top{position:static}}
