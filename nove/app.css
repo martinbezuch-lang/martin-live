@@ -101,3 +101,5 @@ input[type=text],input[type=number],input[type=password],input[type=datetime-loc
 .hero{display:grid;gap:16px;padding:28px 0 20px;max-width:620px}.hero h1{font-size:clamp(38px,9vw,64px);font-weight:800;letter-spacing:-.03em}.hero p{font-size:18px;color:var(--mut);max-width:52ch}
 @media(max-width:699px){main{padding:4px 16px 60px}.bar{padding-left:16px;padding-right:12px}#tabs .btn{flex:0 0 auto;margin-right:18px;font-size:15px;padding:4px 0}main h1{font-size:40px}.hero{padding:16px 0}.hero p{font-size:16px}.dish b{margin:5px 1px 0}.dish .soft{margin:1px 1px 0}.dish{border-radius:10px}.dish .pic{border-radius:10px}#grid{gap:12px 6px}}
 .cur0{width:auto!important;min-height:38px!important;padding:4px 12px!important;border-radius:99px!important;font-weight:600}.cur{background:var(--bg);border-color:#b9c4bc}#add{box-shadow:0 6px 18px #14201a40}
+
+#code{font:700 22px/1.4 ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.02em;border:1px solid var(--line);border-radius:12px;padding:14px 8px;margin:14px 0;user-select:all;-webkit-user-select:all;white-space:nowrap}#ccopy{margin-bottom:10px}
