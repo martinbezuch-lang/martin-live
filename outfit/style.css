@@ -62,7 +62,7 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:0;background:#0f1
 #medzi ol{margin:4px 0;padding:0;list-style:none;display:grid;gap:8px}#medzi li{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}#medzi li img{width:44px;object-fit:cover;border-radius:6px}
 
 /* nahratie fotky */
-.sp0{margin-bottom:18px}#pristup .fr,#ziad .fr{flex-wrap:wrap}#ziad .zi img{width:76px}#ziad .zi{flex:1 1 260px}
+.sp0{margin-bottom:18px}.hd .row{margin:0}#pristup .fr,#ziad .fr{flex-wrap:wrap}#ziad .zi img{width:76px}#ziad .zi{flex:1 1 260px}
 #uform{padding:20px;display:grid;gap:12px}#uform .hd{margin:0;flex-wrap:nowrap}#umsg:empty{display:none}#umsg{font-weight:600}
 #uedit{display:grid;grid-template-columns:auto 1fr;gap:20px}#uedit>div{display:grid;gap:10px;align-content:start}#uedit label:not(.chk){display:grid;gap:2px;font-size:14px;color:var(--mut)}
 #ucv{height:min(54svh,560px);aspect-ratio:600/1172;border-radius:10px;touch-action:none;cursor:grab;justify-self:center}input[type=range]{width:100%;min-height:36px;accent-color:var(--acc)}
@@ -73,3 +73,4 @@ h4{margin:12px 0 0;font-size:15px;color:var(--mut)}
 #vkus .top3{gap:12px}
 /* otázka má vždy miesto na dva riadky, aby sa dvojica medzi duelmi neposúvala */
 @media(max-width:620px){#v-duel .hd{flex-wrap:nowrap;align-items:center}#dq{min-height:2.4em;display:flex;align-items:center;line-height:1.2}#qinfo{flex:none;font-size:15px}}
+#uform .hd h2{flex:1;min-width:0}#uzavri{flex:none}
