@@ -23,13 +23,13 @@ html.noc{background-image:url(../img/plaz-noc.jpg) !important;--acc:#ff7a45;--ca
 html.noc .top,html.noc .mbz{background:rgba(20,12,10,.65) !important}
 html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(12,8,10,.88))}
 </style>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 </head>
 <body>
-<div class="top"><a class="logo" href="../">← Martin <span>Bezuch</span></a>
+<div class="top"><a class="logo" href="../">← Martin <span>Bezuch</span></a><button id="cr" hidden aria-label="Kredity"></button>
   <nav class="nav"><a href="../mapa/">🗺 Mapa</a><a class="on" href="../aplikacie/">📱 Aplikácie</a><a href="../nazivo/">🔴 Naživo</a><a href="../klub/">🔒 Klub</a></nav></div>
 <main>
 <section id="gate" class="box"><h1>👕 Outfit duel</h1><p id="gmsg" role="status">Načítavam…</p><div id="gbtn" class="row" hidden><a class="btn pat" href="../klub/">Prihlásiť sa cez Klub</a><button class="btn" id="retry">Skúsiť znova</button></div></section>
@@ -71,8 +71,11 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 <div class="hd"><h1>Moje</h1><p class="mut">Túto časť vidíš len ty.</p></div>
 <div class="box" id="lm"><div class="hd"><h2>Ktorý z tvojich je najlepší?</h2><p id="lminfo" class="mut"></p></div>
 <p class="mut">Výsledok vidíš len ty a do rebríčka Ľudia sa neráta. Tam rozhodujú ostatní.</p><div id="lmduel"></div><div id="lmrank"></div></div>
+<div class="box sp" id="medzi" hidden></div>
 <h2 class="sp">Moje outfity</h2>
 <div id="mine"></div>
+<div class="box sp" id="krbox"></div>
+<div class="box sp" id="ziad" hidden></div>
 <div class="box sp"><h2>Prístup pre kamaráta</h2>
 <p class="mut">Vytvor odkaz a pošli mu ho. Kto odkaz má, dostane sa dnu, preto ho nedávaj verejne. Zrušiť ho môžeš kedykoľvek.</p>
 <form id="ff" class="ctl"><label>Meno <input id="fn" maxlength="40" placeholder="Napríklad Peter" required></label><button class="btn pat">Vytvoriť odkaz</button></form>
@@ -83,6 +86,6 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 </main>
 <div id="toast" role="status"></div>
 <dialog id="dlg" aria-label="Detail outfitu"></dialog>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
