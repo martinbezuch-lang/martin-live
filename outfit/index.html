@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Outfit duel – Martin Bezuch</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../img/common.css">
+<script>try{if(localStorage.getItem("mb_noc")==="1")document.documentElement.classList.add("noc")}catch(e){}</script>
+
+<style id="test-bg">
+html{background:#070f26 url(../img/plaz-bar.jpg) center/cover fixed no-repeat !important}body{background:transparent !important}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(7,15,38,.74),rgba(7,15,38,.88));z-index:-1;pointer-events:none}
+:root{--card:rgba(15,29,66,.62) !important;--card2:rgba(19,30,51,.6) !important;--input:rgba(17,27,46,.7) !important;--bg:transparent !important}
+.app,.card,.gate,.how div,.chip,.tools input,.tools select,.adminbox,#admin,#guest,#patadd,#prog,section.card,.panel{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.top,.mbz{background:rgba(7,15,38,.6) !important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.agegate,#age,.age{background:rgba(7,15,38,.85) !important}
+html.noc{background-image:url(../img/plaz-noc.jpg) !important;--acc:#ff7a45;--card:rgba(28,16,12,.62) !important;--card2:rgba(28,16,12,.6) !important;--line:rgba(255,190,120,.22) !important}
+@media (max-width:820px){html{background:#070f26 !important}html::before{content:"";position:fixed;inset:0;z-index:-2;background:#070f26 url(../img/plaz-mobil.jpg) center bottom/cover no-repeat;pointer-events:none}html.noc::before{background-image:url(../img/plaz-noc.jpg);background-position:center}}
+@media (max-width:820px){.mbz,.top,header,.site-header,.header-inner,.hdr{background:transparent !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}.mbz a,.nav a,header h1,header .lg,h1,h2,p,.sub,.lead{text-shadow:0 1px 8px rgba(0,0,0,.75)}body::before{background:linear-gradient(180deg,rgba(7,15,38,.75) 0,rgba(7,15,38,.5) 120px,rgba(7,15,38,.55) 40%,rgba(7,15,38,.86) 100%) !important}}
+html.noc .top,html.noc .mbz{background:rgba(20,12,10,.65) !important}
+html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(12,8,10,.88))}
+</style>
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+</head>
+<body>
+<div class="top"><a class="logo" href="../">← Martin <span>Bezuch</span></a>
+  <nav class="nav"><a href="../mapa/">🗺 Mapa</a><a class="on" href="../aplikacie/">📱 Aplikácie</a><a href="../nazivo/">🔴 Naživo</a><a href="../klub/">🔒 Klub</a></nav></div>
+<main>
+<section id="gate" class="box"><h1>👕 Outfit duel</h1><p id="gmsg" role="status">Načítavam…</p><div id="gbtn" class="row" hidden><a class="btn pat" href="../klub/">Prihlásiť sa cez Klub</a><button class="btn" id="retry">Skúsiť znova</button></div></section>
+
+<div id="web" hidden>
+<nav class="tabs" id="tabs" aria-label="Časti aplikácie"><a href="#duel">Duel</a><a href="#rebricek">Rebríček</a><a href="#moje" id="t-moje" hidden>Moje</a></nav>
+
+<section id="v-duel">
+<div class="hd"><h1 id="dq">Ktorý outfit je lepší?</h1><p id="qinfo" class="mut"></p></div>
+<p id="ask" role="alert" hidden>Najprv ťukni, či si žena alebo muž. Tvoj hlas sa potom započíta hneď.</p>
+<div class="ctl">
+<div class="seg" id="who" role="group" aria-label="Kto hlasuje"><button id="who-z" data-w="z">Som žena</button><button id="who-m" data-w="m">Som muž</button></div>
+<label>Outfity <select id="dset"><option value="a">Mužské aj ženské</option><option value="z">Ženské</option><option value="m">Mužské</option></select></label>
+<label>Kategória <select id="dgrp"></select></label>
+</div>
+<div id="arena"></div>
+<div id="after" aria-live="polite"></div>
+</section>
+
+<section id="v-rebricek" hidden>
+<div class="hd"><h1>Rebríček</h1><p id="rinfo" class="mut" aria-live="polite"></p></div>
+<div class="ctl">
+<div class="seg" id="fsex" role="group" aria-label="Aké outfity"><button data-w="z">Ženské</button><button data-w="m">Mužské</button></div>
+<label>Príležitosť <select id="fp"></select></label>
+<label>Teplota <select id="ft"></select></label>
+<label>Štýl <select id="fs"></select></label>
+<label>Koho hlasy <select id="fwho"><option value="a">Všetkých</option><option value="z">Len žien</option><option value="m">Len mužov</option></select></label>
+</div>
+<details id="more"><summary>Kusy a farby</summary><div id="kusy"></div></details>
+<button id="fclear" class="link" hidden>Zrušiť filtre</button>
+<div id="grid"></div>
+<div class="box ai"><h2>AI vs. ľudia</h2><div id="aivs"></div></div>
+</section>
+
+<section id="v-moje" hidden>
+<div class="hd"><h1>Moje</h1><p class="mut">Túto časť vidíš len ty.</p></div>
+<div class="box"><h2>Prístup pre kamaráta</h2>
+<p class="mut">Vytvor odkaz a pošli mu ho. Kto odkaz má, dostane sa dnu, preto ho nedávaj verejne. Zrušiť ho môžeš kedykoľvek.</p>
+<form id="ff" class="ctl"><label>Meno <input id="fn" maxlength="40" placeholder="Napríklad Peter" required></label><button class="btn pat">Vytvoriť odkaz</button></form>
+<div id="flink" hidden><p><b>Odkaz sa ukáže len raz, skopíruj si ho teraz.</b></p><input id="furl" readonly aria-label="Odkaz pre kamaráta"><button class="btn" id="fcopy">Skopírovať odkaz</button></div>
+<div id="flist"></div></div>
+<h2 class="sp">Moje outfity</h2>
+<div id="mine"></div>
+</section>
+</div>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="dlg" aria-label="Detail outfitu"></dialog>
+<script src="app.js?v=1"></script>
+</body>
+</html>

@@ -63,5 +63,11 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
       <a class="btn pat" href="https://stretnimesa.app" target="_blank" rel="noopener">Otvoriť stretnimesa.app</a></div>
   </div>
 </main>
+<script>
+// Outfit duel je zatiaľ súkromný, kartu vidí len prihlásený tvorca. Samotný prístup stráži server.
+try{const m=JSON.parse(localStorage.getItem("mlive_me"));if(m&&m.creator&&localStorage.getItem("mlive_admin")!=="0")document.querySelector(".apps").insertAdjacentHTML("beforeend",`<div class="app"><h2>👕 Outfit duel</h2><div class="url">martinbezuch.sk/outfit</div>
+      <p>Dva outfity vedľa seba, vyberieš lepší. Rebríček sa dá filtrovať podľa príležitosti, teploty, štýlu, kusov a farieb. Zatiaľ ho vidíš len ty a kamarát s odkazom.</p>
+      <a class="btn pat" href="../outfit/">Otvoriť Outfit duel</a></div>`)}catch(e){}
+</script>
 </body>
 </html>
