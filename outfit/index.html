@@ -23,7 +23,7 @@ html.noc{background-image:url(../img/plaz-noc.jpg) !important;--acc:#ff7a45;--ca
 html.noc .top,html.noc .mbz{background:rgba(20,12,10,.65) !important}
 html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(12,8,10,.88))}
 </style>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -70,12 +70,12 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 <section id="v-satnik" hidden>
 <p id="snac" role="status">Načítavam oblečenie…</p>
 <div id="sobsah" hidden><div class="sat">
-<div class="lav"><div id="spost" role="img"><img id="spz" alt="" draggable="false"><img id="sp-t" alt="" hidden draggable="false"><img id="sp-s" alt="" hidden draggable="false"><img id="sp-v" alt="" hidden draggable="false"><img id="sp-c" alt="" hidden draggable="false"></div><div class="sipy"><button type="button" class="sip vl" data-krok="c" data-o="-1" aria-label="Predošlé: čiapka" style="top:9%">‹</button><button type="button" class="sip vp" data-krok="c" data-o="1" aria-label="Ďalšie: čiapka" style="top:9%">›</button><button type="button" class="sip vl" data-krok="v" data-o="-1" aria-label="Predošlé: vršok" style="top:33%">‹</button><button type="button" class="sip vp" data-krok="v" data-o="1" aria-label="Ďalšie: vršok" style="top:33%">›</button><button type="button" class="sip vl" data-krok="s" data-o="-1" aria-label="Predošlé: spodok" style="top:66%">‹</button><button type="button" class="sip vp" data-krok="s" data-o="1" aria-label="Ďalšie: spodok" style="top:66%">›</button><button type="button" class="sip vl" data-krok="t" data-o="-1" aria-label="Predošlé: topánky" style="top:93%">‹</button><button type="button" class="sip vp" data-krok="t" data-o="1" aria-label="Ďalšie: topánky" style="top:93%">›</button></div></div>
+<div class="lav"><div id="spost" role="img"><img id="spz" alt="" draggable="false"><img id="sp-t" alt="" hidden draggable="false"><img id="sp-s" alt="" hidden draggable="false"><img id="sp-v" alt="" hidden draggable="false"><img id="sp-b" alt="" hidden draggable="false"><img id="sp-c" alt="" hidden draggable="false"></div><div class="sipy"><button type="button" class="sip vl" data-krok="c" data-o="-1" aria-label="Predošlé: čiapka" style="top:8%">‹</button><button type="button" class="sip vp" data-krok="c" data-o="1" aria-label="Ďalšie: čiapka" style="top:8%">›</button><button type="button" class="sip vl" data-krok="b" data-o="-1" aria-label="Predošlé: bunda" style="top:27%">‹</button><button type="button" class="sip vp" data-krok="b" data-o="1" aria-label="Ďalšie: bunda" style="top:27%">›</button><button type="button" class="sip vl" data-krok="v" data-o="-1" aria-label="Predošlé: vršok" style="top:45%">‹</button><button type="button" class="sip vp" data-krok="v" data-o="1" aria-label="Ďalšie: vršok" style="top:45%">›</button><button type="button" class="sip vl" data-krok="s" data-o="-1" aria-label="Predošlé: spodok" style="top:68%">‹</button><button type="button" class="sip vp" data-krok="s" data-o="1" aria-label="Ďalšie: spodok" style="top:68%">›</button><button type="button" class="sip vl" data-krok="t" data-o="-1" aria-label="Predošlé: topánky" style="top:93%">‹</button><button type="button" class="sip vp" data-krok="t" data-o="1" aria-label="Ďalšie: topánky" style="top:93%">›</button></div></div>
 <div class="prav"><div class="hd"><h1>Šatník</h1><div class="seg" id="ssex" role="group" aria-label="Model" hidden><button data-w="m">Muž</button><button data-w="z">Žena</button></div></div>
 <div class="akc"><button type="button" class="btn" id="snah">🎲 Náhodne</button><button type="button" class="btn pat" id="sobj"></button></div>
 <p class="mut inf">Prezliekanie je zadarmo. Obliecť urobí z tejto skladačky hotovú fotku.</p>
 <div id="scast" role="group" aria-label="Čo chceš vymeniť"></div>
-<section class="rad" id="rad-v" data-cast="v"></section><section class="rad" id="rad-s" data-cast="s"></section><section class="rad" id="rad-t" data-cast="t"></section><section class="rad" id="rad-c" data-cast="c"></section></div></div>
+<section class="rad" id="rad-b" data-cast="b"></section><section class="rad" id="rad-v" data-cast="v"></section><section class="rad" id="rad-s" data-cast="s"></section><section class="rad" id="rad-t" data-cast="t"></section><section class="rad" id="rad-c" data-cast="c"></section></div></div>
 <div id="smoje" hidden><div class="hd sp"><h2>Moje objednané fotky</h2></div><div id="sgrid"></div></div></div>
 </section>
 
@@ -120,8 +120,8 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 <label class="chk"><input type="checkbox" id="usuhlas" required><span data-pre="outfit">Tvár na náhľade nevidno. Súhlasím s uložením fotky. Ostatní ju uvidia, až keď ju pošlem do súťaže, a kedykoľvek ju môžem zmazať.</span><span data-pre="plavky">Na fotke nie je človek. Súhlasím s jej uložením a kedykoľvek ju môžem zmazať.</span></label>
 <button class="btn pat" id="usend">Uložiť medzi moje</button></div></div>
 </form></dialog>
-<script src="nahrat.js?v=10"></script>
-<script src="satnik.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="nahrat.js?v=11"></script>
+<script src="satnik.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
