@@ -27,12 +27,8 @@ const mojHlas=(p,v)=>({res:v==='0'?.5:v===p.ids[0]?1:0,d:new Date().toDateString
 let duels={};   // počet duelov každého outfitu od všetkých hlasujúcich
 const count=(p,x)=>p.ids.forEach(i=>duels[i]=(duels[i]||0)+x);
 function setElo(d){elo={};d.elo.forEach(e=>elo[e.item+e.who+e.scope]={r:+e.rating,n:e.n,w:e.w});duels={...d.duels}}
-async function load(){
- $('gate').hidden=false;$('gmsg').textContent='Načítavam…';$('gbtn').hidden=true;
- try{if(!me)await dopln();const d=await api('state');me=d.me;
-  // tie isté odkazy na fotky použijeme znova, aby ich prehliadač nesťahoval pri každej návšteve
-  const c=ls.get('foto',null),old=c&&Date.now()-c.t<36e5?c.u:{},u={};d.items.forEach(o=>{for(const f of['img','photo'])if(o[f]){const k=o.id+f;o[f]=u[k]=old[k]||o[f]}});ls.set('foto',{t:Object.keys(old).length?c.t:Date.now(),u});
-  O=d.items;byId=Object.fromEntries(O.map(o=>[o.id,o]));setElo(d);cr=d.credits;reqs=d.requests;medzi=d.medzi;showCr();
+// Všetky povolené dvojice z outfitov, ktoré sú práve v súťaži
+function dvojice(){
   P=[];const A=O.filter(o=>o.img&&(o.on||o.kind==='ludia'));L6=[];A.forEach((a,i)=>A.slice(i+1).forEach(b=>{if(a.sex!==b.sex||a.kind!==b.kind||!near(a,b))return;const ids=[a.id,b.id].sort(),same=a.p===b.p,lud=a.kind==='ludia';
    // o vlastných fotkách medzi ľuďmi nikto nerozhoduje sám, porovná si ich len pre seba v Moje
    if(lud&&a.p==='plávky')return;   // fotka samotných plaviek nikde nesúťaží
@@ -40,7 +36,14 @@ async function load(){
    if(!a.on||!b.on||lud&&(a.own||b.own))return;
    P.push({key:ids.join('~'),ids,sex:a.sex,kind:a.kind,t:a.t,first:lud&&same&&a.by>=0&&a.by===b.by?a.p+'|'+a.t:null,   // outfity jedného človeka z rovnakej kategórie idú najprv medzi sebou
     g:same?a.p+'|'+a.t:null})}));
-  PK=Object.fromEntries(P.map(p=>[p.key,p]));
+  PK=Object.fromEntries(P.map(p=>[p.key,p]));}
+async function load(){
+ $('gate').hidden=false;$('gmsg').textContent='Načítavam…';$('gbtn').hidden=true;
+ try{if(!me)await dopln();const d=await api('state');me=d.me;
+  // tie isté odkazy na fotky použijeme znova, aby ich prehliadač nesťahoval pri každej návšteve
+  const c=ls.get('foto',null),old=c&&Date.now()-c.t<36e5?c.u:{},u={};d.items.forEach(o=>{for(const f of['img','photo'])if(o[f]){const k=o.id+f;o[f]=u[k]=old[k]||o[f]}});ls.set('foto',{t:Object.keys(old).length?c.t:Date.now(),u});
+  O=d.items;byId=Object.fromEntries(O.map(o=>[o.id,o]));setElo(d);cr=d.credits;reqs=d.requests;medzi=d.medzi;showCr();
+  dvojice();
   mine=new Map(d.votes.map(v=>[v.a+'~'+v.b,{res:+v.res,d:new Date(v.created_at).toDateString()}]));moje=Object.fromEntries((d.moje||[]).map(v=>[v.a+'~'+v.b,+v.res]));who=me.who||who;
   $('gate').hidden=true;$('web').hidden=false;$('t-moje').hidden=false;$('pristup').hidden=!me.admin;{const n=cakaju().filter(r=>!r.mine).length;$('t-moje').textContent=me.admin&&n?`Moje (${n})`:'Moje'}fillDuel();next();route()}
  catch(e){$('gbtn').hidden=false;
@@ -146,7 +149,9 @@ function renderRank(){needP();press('fsex',F.sex);opts('ft','t',TEP);opts('fp','
  const L=B.filter(o=>hit(o,F.k)).sort((a,b)=>!!E(b).n-!!E(a).n||E(b).r-E(a).r);
  $('fclear').hidden=!(F.p&&(me.admin||kind==='ludia')||F.s||Object.keys(F.k).length);
  $('rinfo').textContent=plural(L.length,'outfit','outfity','outfitov')+(kind==='ludia'?', Elo z duelov skutočných fotiek '+pri(F.t):F.p?', Elo len z duelov v tejto kategórii':', Elo zo všetkých duelov '+pri(F.t));
- $('grid').innerHTML=L.map((o,i)=>{const e=E(o);return`<button class="of" data-o="${o.id}">${e.n?`<b>${i+1}.</b>`:''}<img class="${o.kind}" src="${esc(o.img)}" alt="" loading="lazy"><h3>${esc(o.n)}</h3><small class="pt">${e.n?`Elo ${Math.round(e.r)}`:'Zatiaľ bez duelu'}</small><small>${e.n?plural(e.n,'duel','duely','duelov')+(e.n<MALO?', predbežné':''):'Elo začne na 1000'}</small><small>${esc(cap(o.p))}, ${esc(o.t)}${o.own?', tvoj':''}</small></button>`}).join('')||'<p style="grid-column:1/-1">Takú kombináciu zatiaľ nemáme. Uber jeden filter.</p>'}
+ $('grid').innerHTML=L.map((o,i)=>{const e=E(o);return`<button class="of" data-o="${o.id}">${e.n?`<b>${i+1}.</b>`:''}<img class="${o.kind}" src="${esc(o.img)}" alt="" loading="lazy"><h3>${esc(o.n)}</h3><small class="pt">${e.n?`Elo ${Math.round(e.r)}`:'Zatiaľ bez duelu'}</small><small>${e.n?plural(e.n,'duel','duely','duelov')+(e.n<MALO?', predbežné':''):'Elo začne na 1000'}</small><small>${esc(cap(o.p))}, ${esc(o.t)}${o.own?', tvoj':''}</small></button>`}).join('')||'<p style="grid-column:1/-1">Takú kombináciu zatiaľ nemáme. Uber jeden filter.</p>';
+ const H=O.filter(o=>o.hid&&o.img&&o.kind===kind);$('skryte').hidden=!H.length;$('skrn').textContent=`Skryté outfity (${H.length}), vidíš ich len ty`;
+ $('skrg').innerHTML=H.map(o=>`<button class="of" data-o="${o.id}"><img class="${o.kind}" src="${esc(o.img)}" alt="" loading="lazy"><h3>${esc(o.n)}</h3><small>${o.sex==='z'?'Ženské':'Mužské'}, ${esc(o.p)}, ${esc(o.t)}</small></button>`).join('')}
 async function refresh(quiet){if(!quiet)await queue;try{const d=await api('elo');setElo(d);cr=d.credits;showCr();if(view==='rebricek')renderRank();if(view==='moje')renderMine()}catch{toast('Najnovšie body sa nenačítali.')}}
 $('fsex').addEventListener('click',e=>{if(e.target.dataset.w){F={sex:e.target.dataset.w,who:F.who,t:F.t,p:F.p,s:'',k:{}};if(!base(F).length)F.p='';renderRank()}});
 for(const[i,k]of[['ft','t'],['fp','p'],['fs','s'],['fwho','who']])$(i).addEventListener('change',e=>{F[k]=e.target.value;if(k==='t'&&F.s&&!base(F).length)F.s='';renderRank()});
@@ -154,7 +159,7 @@ $('fclear').addEventListener('click',()=>{F={...F,p:me.admin||kind==='ludia'?'':
 $('kusy').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{d,f}=b.dataset,on=b.getAttribute('aria-pressed')==='true';
  if(!f){if(on)delete F.k[d];else F.k[d]=[]}else{const a=(F.k[d]||[]).filter(x=>x!==f);if(!on)a.push(f);if(a.length)F.k[d]=a;else delete F.k[d]}
  renderRank();[...$('kusy').querySelectorAll('button')].find(x=>x.dataset.d===d&&x.dataset.f===f)?.focus({preventScroll:true})});
-$('grid').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)detail(b.dataset.o)});
+for(const g of['grid','skrg'])$(g).addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)detail(b.dataset.o)});
 const voted=id=>[...mine.keys()].some(k=>k.split('~').includes(id));
 const line=(o,w,s,l)=>{const e=E(o,w,s);return`${l}: ${e.n?`Elo ${Math.round(e.r)}, výhry ${e.w} z ${e.n}`:'zatiaľ bez hlasov'}`};
 function detail(id){const o=byId[id],sc=o.kind==='ludia'?'all':'kat';
@@ -162,9 +167,13 @@ function detail(id){const o=byId[id],sc=o.kind==='ludia'?'all':'kat';
  <ul>${o.k.map(x=>`<li>${esc(x.n)}, ${esc(x.o)}${x.v&&!x.n.includes(x.v)?', '+esc(x.v):''}</li>`).join('')}</ul>
  <p>${line(o,'a',sc,'Všetci')}<br>${line(o,'z',sc,'Ženy')}<br>${line(o,'m',sc,'Muži')}${me.admin&&sc==='kat'?'<br>'+line(o,'a','all','Celkovo '+pri(o.t)):''}</p>
  ${!o.ai?'':voted(id)||o.own?'<div><h3>Hodnotenie AI</h3>'+aiHtml(o)+'</div>':'<p>Hodnotenie AI sa ukáže, keď o tomto outfite zahlasuješ. Inak by ti podsúvalo názor.</p>'}
- <div class="row">${left().some(p=>p.ids.includes(id))||P.some(p=>p.kind===o.kind&&p.ids.includes(id)&&!mine.has(p.key))?`<button class="btn pat" data-duel="${id}">Porovnať v dueli</button>`:''}<button class="btn" data-close>Zavrieť</button></div></div></div>`;$('dlg').showModal();$('dlg').querySelector('h2').focus();$('dlg').scrollTop=0}
+ <div class="row">${left().some(p=>p.ids.includes(id))||P.some(p=>p.kind===o.kind&&p.ids.includes(id)&&!mine.has(p.key))?`<button class="btn pat" data-duel="${id}">Porovnať v dueli</button>`:''}${me.admin&&(o.on||o.hid)?`<button class="btn" data-skry="${id}">${o.hid?'Vrátiť do súťaže':'Skryť zo súťaže'}</button>`:''}<button class="btn" data-close>Zavrieť</button></div></div></div>`;$('dlg').showModal();$('dlg').querySelector('h2').focus();$('dlg').scrollTop=0}
 const toDuel=id=>{dset=byId[id].sex;dgrp='';focusId=id;reset();fillDuel();next();location.hash='duel'};
 $('dlg').addEventListener('click',e=>{const d=e.target.dataset;if(e.target===$('dlg')||'close'in d)$('dlg').close();if(d.duel){$('dlg').close();toDuel(d.duel)}});
+// Skrytie: hlasy aj Elo ostanú, outfit len zmizne z duelov a rebríčka
+$('dlg').addEventListener('click',async e=>{const id=e.target.dataset.skry;if(!id)return;const o=byId[id],h=!o.hid;e.target.disabled=true;
+ try{await queue;await api('item_hide',{id,hidden:h});o.hid=h;o.on=!h;$('dlg').close();dvojice();fillDuel();if(prev?.p.ids.includes(id))prev=null;if(!cur||cur.ids.includes(id))next();else renderDuel();if(view==='rebricek')renderRank();toast(h?'Skryté. Nájdeš ho dole pod rebríčkom medzi skrytými.':'Vrátené do súťaže.')}
+ catch(x){e.target.disabled=false;toast(x.status?x.message:'Zmena sa neuložila. Skontroluj internet.')}});
 
 /* ---------- kredity: zostatok aj ceny počíta server, tu sa len ukazujú ---------- */
 const CENA={ludia:20,model:100},kr=n=>plural(n,'kredit','kredity','kreditov');
@@ -183,7 +192,7 @@ const modelStav=m=>caka(m.id)?'<div class="st"><b>Modely: ⏳ čaká na vytvoren
 // Najčastejší víťazi zo všetkých mojich verejných hlasov
 function renderVkus(){const c={};
  mine.forEach((v,k)=>k.split('~').forEach((i,x)=>{const e=c[i]??=[0,0];e[1]++;e[0]+=v.res===(x?0:1)}));
- const top=s=>Object.entries(c).filter(([i,e])=>e[0]&&byId[i]?.img&&byId[i].sex===s).sort((a,b)=>b[1][0]-a[1][0]||a[1][1]-b[1][1]).slice(0,3);
+ const top=s=>Object.entries(c).filter(([i,e])=>e[0]&&byId[i]?.img&&!byId[i].hid&&byId[i].sex===s).sort((a,b)=>b[1][0]-a[1][0]||a[1][1]-b[1][1]).slice(0,3);
  const h=[['z','Ženské'],['m','Mužské']].map(([s,h])=>{const T=top(s);return T.length?`<div><h3>${h}</h3><div class="top3">${T.map(([i,e])=>`<figure><img class="${byId[i].kind}" src="${esc(byId[i].img)}" alt="" loading="lazy"><figcaption>${esc(byId[i].n)}<small>${plural(e[0],'výhra','výhry','výhier')} z ${e[1]}</small></figcaption></figure>`).join('')}</div></div>`:''}).join('');$('vkus').hidden=!h;$('vkus').innerHTML='<h2>Tvoje obľúbené outfity</h2>'+h}
 // Výsledok duelov medzi vlastnými outfitmi v rovnakej kategórii podľa ostatných
 function renderMedzi(){const G={};O.filter(o=>o.own&&o.kind==='ludia'&&o.p!=='plávky').forEach(o=>(G[o.p+'|'+o.t]??=[]).push(o));
@@ -202,7 +211,7 @@ $('mine').addEventListener('click',async e=>{const d=e.target.dataset;if(!d.buy)
  sure=null;e.target.disabled=true;try{await api('buy',{what:d.buy,id:d.id});await load();toast(d.buy==='model'?'Žiadosť je odoslaná.':me.admin?'Fotka je v súťaži Ľudia.':'Fotka čaká, kým ju Martin schváli.')}catch(x){toast(x.message);renderMine()}});
 let lm=null,lmPrev=null,sure=null;
 // Každá súťaž má vlastný stav. Fotka človeka sa dá stiahnuť, verzia na modelovi po odoslaní zostáva.
-const stav=(o,sc)=>{const l=o.kind==='ludia',e=E(o,'a',sc),q=sure===o.id;if(l&&caka(o.id))return'<div class="st"><b>Ľudia: ⏳ čaká na schválenie</b><small>Zaplatené. Po schválení pôjde do súťaže sama.</small></div>';return`<div class="st"><b>${l?'Ľudia':'Modely'}: ${o.on?'✓ v súťaži':'nesúťaží'}</b>${o.on?`${e.n?`Elo ${Math.round(e.r)}, výhry ${e.w} z ${e.n}`:'Čaká na prvý hlas.'}${l?'':'<br><small>Zostáva v súťaži natrvalo.</small>'}`:l?'':'<small>Po odoslaní sa už stiahnuť nedá.</small>'}${o.on?(l?`<button class="link" data-on="0" data-id="${o.id}">${q?'Naozaj stiahnuť?':'Stiahnuť zo súťaže'}</button>`:''):l&&!o.paid?kup('ludia',o,'Do súťaže Ľudia')+(me.admin?'':'<small>Najprv ju schváli Martin.</small>')+(zamietnute(o.id)?NIE:''):`<button class="btn pat" data-on="1" data-id="${o.id}">${q?'Naozaj poslať natrvalo?':l?'Vrátiť do súťaže, zadarmo':'Poslať do súťaže Modely'}</button>`}</div>`};
+const stav=(o,sc)=>{const l=o.kind==='ludia',e=E(o,'a',sc),q=sure===o.id;if(o.hid)return`<div class="st"><b>${l?'Ľudia':'Modely'}: vyradené zo súťaže</b><small>${me.admin?'Vrátiť ho môžeš dole pod rebríčkom.':'Vyradil ho Martin.'}</small></div>`;if(l&&caka(o.id))return'<div class="st"><b>Ľudia: ⏳ čaká na schválenie</b><small>Zaplatené. Po schválení pôjde do súťaže sama.</small></div>';return`<div class="st"><b>${l?'Ľudia':'Modely'}: ${o.on?'✓ v súťaži':'nesúťaží'}</b>${o.on?`${e.n?`Elo ${Math.round(e.r)}, výhry ${e.w} z ${e.n}`:'Čaká na prvý hlas.'}${l?'':'<br><small>Zostáva v súťaži natrvalo.</small>'}`:l?'':'<small>Po odoslaní sa už stiahnuť nedá.</small>'}${o.on?(l?`<button class="link" data-on="0" data-id="${o.id}">${q?'Naozaj stiahnuť?':'Stiahnuť zo súťaže'}</button>`:''):l&&!o.paid?kup('ludia',o,'Do súťaže Ľudia')+(me.admin?'':'<small>Najprv ju schváli Martin.</small>')+(zamietnute(o.id)?NIE:''):`<button class="btn pat" data-on="1" data-id="${o.id}">${q?'Naozaj poslať natrvalo?':l?'Vrátiť do súťaže, zadarmo':'Poslať do súťaže Modely'}</button>`}</div>`};
 $('mine').addEventListener('click',async e=>{const d=e.target.dataset;if(d.del){if(sure!=='x'+d.del){sure='x'+d.del;renderMine();return}sure=null;e.target.disabled=true;try{await queue;await api('photo_delete',{id:d.del});lm=lmPrev=null;reset();await load();toast('Fotka je zmazaná.')}catch(x){toast(x.status?x.message:'Fotka sa nezmazala. Skús to znova.');renderMine()}return}
  if(d.on==null)return;const o=byId[d.id],on=d.on==='1';
  if((!on||o.kind==='model')&&sure!==o.id){sure=o.id;renderMine();return}

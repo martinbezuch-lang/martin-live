@@ -34,7 +34,7 @@ dl{margin:6px 0 0;display:grid;gap:6px}dt{font-size:14px;color:var(--mut);font-w
 #more{border-block:1px solid var(--line);margin-bottom:14px}#kusy h3{margin-top:12px}
 .kus{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
 .fch{display:inline-flex;align-items:center;gap:7px;font-size:15px;min-height:44px;padding:6px 12px;border-radius:22px;border:1px solid var(--line);background:var(--in)}.fch[aria-pressed=true]{background:var(--acc);color:#fff}.fch i{width:18px;height:18px;border-radius:50%;border:1px solid #8888;flex:none}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,46%),1fr));gap:18px 12px}
+#skryte{border-top:1px solid var(--line);margin-top:28px}#grid,#skrg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,46%),1fr));gap:18px 12px}
 .of{display:block;text-align:left;border:0;padding:0;background:none;align-self:start;position:relative}
 .of img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:var(--wash);margin-bottom:8px}
 .of>b{position:absolute;left:8px;top:8px;min-width:36px;height:36px;padding:0 8px;border-radius:18px;background:#0a1430;color:#fff;font:800 18px "Red Hat Display",sans-serif;display:grid;place-items:center}
