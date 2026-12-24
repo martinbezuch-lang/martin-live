@@ -6,11 +6,14 @@
 <title>EatAndPin – food diary</title>
 <meta name="description" content="A private food diary: photo, place, price and date of every meal you eat out.">
 <meta name="robots" content="noindex">
+<link rel="canonical" href="https://eatandpin.com/">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://eatandpin.com/">
+<meta property="og:image" content="https://eatandpin.com/icon-512.png">
 <meta property="og:title" content="EatAndPin – food diary">
 <meta property="og:description" content="A private food diary: photo, place, price and date of every meal you eat out.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -318,8 +321,26 @@ async function find(im){const ses=await limit(smart(),25000),N=320,[c,g]=cv(N);g
  const pt=[];for(const q of cs)if(q.length>big*.05)for(const j of q)pt.push([j%N+.5,Math.floor(j/N)+.5]);pt.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  const half=l=>{const h=[];for(const p of l){while(h.length>1&&(h.at(-1)[0]-h.at(-2)[0])*(p[1]-h.at(-2)[1])-(h.at(-1)[1]-h.at(-2)[1])*(p[0]-h.at(-2)[0])<=0)h.pop();h.push(p)}h.pop();return h};
  return[...half(pt),...half(pt.slice().reverse())].map(([a,b])=>[a/N*im.naturalWidth,b/N*im.naturalHeight])}
+/* Okraj taniera: elipsa okolo jedla, pozdĺž ktorej je najsúvislejšia hrana. Vráti null, keď si nie je istá (hranatý alebo orezaný tanier). */
+function plate(im,h){const N=256,[c,g]=cv(N);g.drawImage(im,0,0,N,N);const d=g.getImageData(0,0,N,N).data,kx=N/im.naturalWidth,ky=N/im.naturalHeight,H=h.map(([x,y])=>[x*kx,y*ky]);
+ const q=[0,1,2].map(k=>Float32Array.from({length:N*N},(_,i)=>d[i*4+k])),smooth=n=>{for(let k=0;k<3;k++)for(let t=0;t<n;t++){const f=q[k],o=q[k]=new Float32Array(f);for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;o[i]=(f[i]*4+(f[i-1]+f[i+1]+f[i-N]+f[i+N])*2+f[i-N-1]+f[i-N+1]+f[i+N-1]+f[i+N+1])/16}}},
+  grad=()=>{const G=new Float32Array(N*N*6);for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;for(let k=0;k<3;k++){G[i*6+k*2]=(q[k][i+1]-q[k][i-1])/2;G[i*6+k*2+1]=(q[k][i+N]-q[k][i-N])/2}}return G};
+ smooth(2);const G1=grad();smooth(14);const G2=grad();let G=G2;
+ const inH=(x,y)=>{for(let i=0;i<H.length;i++){const [ax,ay]=H[i],[bx,by]=H[(i+1)%H.length];if((bx-ax)*(y-ay)-(by-ay)*(x-ax)<-4*Math.hypot(bx-ax,by-ay))return false}return true},food=new Uint8Array(N*N);for(let i=0;i<N*N;i++)food[i]=inH(i%N,i/N|0)?1:0;
+ const M=72,cs=[],sn=[];for(let i=0;i<M;i++){cs.push(Math.cos(i/M*2*Math.PI));sn.push(Math.sin(i/M*2*Math.PI))}
+ let lum=0;for(let i=0;i<d.length;i+=16)lum+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;const base=14*Math.max(.35,Math.min(1,lum/(N*N/4)/100)),V=new Float32Array(M*4);let lim=base*.35;
+ /* hrana sa ráta len tam, kde sa farba mení všade rovnakým smerom (tanier voči stolu) */
+ const score=(X,Y,A,B)=>{let out=0;for(const [x,y] of H){const r=((x-X)/A)**2+((y-Y)/B)**2;if(r>1.35)return 0;if(r>1.04)out++}if(out>H.length*.25)return 0;let n=0,u0=0,u1=0,u2=0;for(let i=0;i<M;i++){const x=Math.round(X+A*cs[i]),y=Math.round(Y+B*sn[i]);if(x<2||y<2||x>N-3||y>N-3)continue;const j=y*N+x;if(food[j])continue;let nx=cs[i]/A,ny=sn[i]/B;const l=Math.hypot(nx,ny);nx/=l;ny/=l;const a=G[j*6]*nx+G[j*6+1]*ny,b=G[j*6+2]*nx+G[j*6+3]*ny,c=G[j*6+4]*nx+G[j*6+5]*ny,m=Math.max(lim,Math.hypot(a,b,c));u0+=a/m;u1+=b/m;u2+=c/m;V[n*4]=a;V[n*4+1]=b;V[n*4+2]=c;V[n*4+3]=i*4/M|0;n++}
+  if(n<M*.5)return 0;const l=Math.hypot(u0,u1,u2)||1,Q=[0,0,0,0],K=[0,0,0,0];let t=0;for(let i=0;i<n;i++){const v=Math.max(-.5,Math.min(1,(V[i*4]*u0+V[i*4+1]*u1+V[i*4+2]*u2)/l/lim)),z=V[i*4+3];t+=v;Q[z]+=v;K[z]++}let lo=1;for(let z=0;z<4;z++)if(K[z]>4)lo=Math.min(lo,Q[z]/K[z]);return t/n*.7+lo*.3};
+ const X=H.map(a=>a[0]),Y=H.map(a=>a[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),mx=(x0+x1)/2,my=(y0+y1)/2,w=(x1-x0)/2,z=(y1-y0)/2,R=Math.max(w,z);let l=[],best=[0];
+ /* najprv nahrubo na rozmazanej kópii, najlepšie nájdené sa potom doladia na ostrej */
+ for(let A=R*.95;A<Math.min(R*2.3,N*.62);A*=1.06)for(let k=.6;k<=1.35;k*=1.08){const B=A*k;for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){const a=mx+i*R*.09,b=my+j*R*.09,s=score(a,b,A,B);if(s>.25)l.push([s,a,b,A,B])}}
+ l.sort((a,b)=>b[0]-a[0]);const top=[];for(const e of l){if(top.every(t=>Math.abs(t[1]-e[1])+Math.abs(t[2]-e[2])+Math.abs(t[3]-e[3])+Math.abs(t[4]-e[4])>8))top.push(e);if(top.length>13)break}
+ const mv=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1],[0,0,1,1],[1,0,1,0],[-1,0,1,0],[0,1,0,1],[0,-1,0,1]].flatMap(m=>[m,m.map(v=>-v)]);
+ for(let e of top)for(const [g,m,steps] of[[G2,.35,[2]],[G1,1,[2,1,.5]]]){G=g;lim=base*m;e[0]=score(...e.slice(1));for(const st of steps)for(let n=0;n<25;n++){let c=e;for(const m of mv){const t=e.slice(1).map((v,i)=>v+m[i]*st),s=score(...t);if(s>c[0])c=[s,...t]}if(c===e)break;e=c}if(g===G1&&e[0]>best[0])best=e}
+ return best[0]<.58?null:[best[1]/kx,best[2]/ky,best[3]/kx,best[4]/ky]}
 /* Výrez okolo jedla s rezervou na tanier */
-function frame(p){const W=p.im.naturalWidth,H=p.im.naturalHeight,s=Math.min(W,H);p.x=p.y=0;p.z=1;p.b=0;if(!p.h)return;const X=p.h.map(a=>a[0]),Y=p.h.map(a=>a[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),m=Math.max(x1-x0,y1-y0),side=m>s*1.01?Math.min(m*1.05,s*1.6):Math.min(s,Math.max(m*1.45,s*.55));p.z=s/side;p.x=(W/2-(x0+x1)/2)/side;p.y=(H/2-(y0+y1)/2)/side;p.b=1;geo(p)}
+function frame(p){const W=p.im.naturalWidth,H=p.im.naturalHeight,s=Math.min(W,H);p.x=p.y=0;p.z=1;p.b=0;if(!p.h)return;try{p.e=plate(p.im,p.h)}catch{p.e=null}const e=p.e,X=p.h.map(a=>a[0]),Y=p.h.map(a=>a[1]);if(e){X.push(Math.max(0,e[0]-e[2]),Math.min(W,e[0]+e[2]));Y.push(Math.max(0,e[1]-e[3]),Math.min(H,e[1]+e[3]))}const x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),m=Math.max(x1-x0,y1-y0),side=m>s*1.01?Math.min(m*1.05,s*1.6):Math.min(s,Math.max(m*(e?1.14:1.45),s*.55));p.z=s/side;p.x=(W/2-(x0+x1)/2)/side;p.y=(H/2-(y0+y1)/2)/side;p.b=e?1:0;/* bez istého okraja taniera sa nerozmazáva nič, dá sa zapnúť ručne */geo(p)}
 /* Upozornenia na zlú fotku */
 function check(p){const N=256,[c,g]=cv(N),W=p.im.naturalWidth,H=p.im.naturalHeight,s=Math.min(W,H)*.6,w=[];g.drawImage(p.im,(W-s)/2,(H-s)/2,s,s,0,0,N,N);const d=g.getImageData(0,0,N,N).data,l=new Float32Array(N*N);let a=0;for(let i=0;i<N*N;i++)a+=l[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;a/=N*N;
  let e=0;for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;e+=(4*l[i]-l[i-1]-l[i+1]-l[i-N]-l[i+N])**2}e/=N*N;p.q=[Math.round(a),Math.round(e)];
@@ -343,7 +364,7 @@ function render2(p){const N=900,[c,g]=cv(N),{im}=p,k=p.z/Math.min(im.naturalWidt
  if(w<1||h<1){const mn=Math.min(im.naturalWidth,im.naturalHeight);g.drawImage(im,(im.naturalWidth-mn)/2,(im.naturalHeight-mn)/2,mn,mn,0,0,N,N);const sf=soft(c,14);mix(()=>1,sf);g.fillStyle='#0004';g.fillRect(0,0,N,N);
   const [f,fg]=cv(N);fg.drawImage(im,X,Y,Wd,Hd);fg.globalCompositeOperation='destination-in';const fade=(x1,y1,x2,y2)=>{const q=fg.createLinearGradient(x1,y1,x2,y2);q.addColorStop(0,'#0000');q.addColorStop(.05,'#000');q.addColorStop(.95,'#000');q.addColorStop(1,'#0000');fg.fillStyle=q;fg.fillRect(0,0,N,N)};if(w<1)fade(X,0,X+Wd,0);if(h<1)fade(0,Y,0,Y+Hd);g.drawImage(f,0,0)}
  else g.drawImage(im,X,Y,Wd,Hd);
- if(p.b&&p.h){const n=113,H=p.h.map(([a,b])=>[(X+a*k*N)/8,(Y+b*k*N)/8]),T=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let best=1e9,inn=true;for(let i=0;i<H.length;i++){const [ax,ay]=H[i],[bx,by]=H[(i+1)%H.length],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;if(dx*(y-ay)-dy*(x-ax)<0)inn=false;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L));best=Math.min(best,Math.hypot(x-ax-t*dx,y-ay-t*dy))}const v=inn?0:Math.max(0,Math.min(1,(best/n-.11)/.24));T[y*n+x]=v*v*(3-2*v)}
+ if(p.b&&p.h){const n=113,H=p.h.map(([a,b])=>[(X+a*k*N)/8,(Y+b*k*N)/8]),T=new Float32Array(n*n),E=p.e&&[(X+p.e[0]*k*N)/8,(Y+p.e[1]*k*N)/8,p.e[2]*k*N/8,p.e[3]*k*N/8];for(let y=0;y<n;y++)for(let x=0;x<n;x++){let best=1e9,inn=true;for(let i=0;i<H.length;i++){const [ax,ay]=H[i],[bx,by]=H[(i+1)%H.length],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;if(dx*(y-ay)-dy*(x-ax)<0)inn=false;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L));best=Math.min(best,Math.hypot(x-ax-t*dx,y-ay-t*dy))}let v=0;if(!inn){v=(best/n-.11)/.24;if(E){const r=Math.hypot((x-E[0])/E[2],(y-E[1])/E[3]);v=Math.min((r-1.05)/.2,(best/n-.02)/.1)}v=Math.max(0,Math.min(1,v))}T[y*n+x]=v*v*(3-2*v)}
   const at=(x,y)=>{const u=x/8,v=y/8,i=Math.min(n-2,u|0),j=Math.min(n-2,v|0),p=u-i,q=v-j,z=j*n+i;return(T[z]*(1-p)+T[z+1]*p)*(1-q)+(T[z+n]*(1-p)+T[z+n+1]*p)*q};mix(at,soft(c,4))}
  return c.toDataURL('image/jpeg',.88)}
 function edit(k){const i=LOC.find(i=>i.k===k),d=i&&D.find(x=>x.id===i.d.id);if(!d)return;P={d,x:0,y:0,z:1,b:0,edit:i};crop(i.orig).catch(()=>say(_("Fotku sa nepodarilo otvoriť.","Couldn't open the photo.")))}
