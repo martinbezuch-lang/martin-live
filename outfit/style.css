@@ -11,7 +11,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .seg{display:flex}.seg button{min-height:44px;padding:8px 16px;border:1px solid var(--line);background:var(--in);font-weight:600}.seg button:first-child{border-radius:999px 0 0 999px}.seg button:last-child{border-radius:0 999px 999px 0;border-left:0}.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
 .link{border:0;background:none;text-decoration:underline;font-weight:600;min-height:44px;padding:0}
 .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0}
-#gate .row,.kolo .row,.det .row{justify-content:start;margin:0}
+#gate .row,.koniec .row,.det .row{justify-content:start;margin:0}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 #ask{background:var(--acc);color:#fff;font-weight:600;padding:10px 14px;border-radius:10px;margin-bottom:12px}
 /* duel: celá postava aj s topánkami, názov pod fotkou */
@@ -22,11 +22,9 @@ button{font:inherit;cursor:pointer;color:inherit}
 .pick small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
 .pick:focus-visible{outline-offset:-5px;outline-color:var(--acc)}
 .vs{position:absolute;left:50%;top:42%;translate:-50% -50%;width:54px;height:54px;border-radius:50%;background:var(--acc);color:#fff;font:800 19px "Red Hat Display",sans-serif;display:grid;place-items:center;pointer-events:none}
-.res{padding:4px 16px;gap:0}.strip{display:flex;gap:4px 16px;align-items:center;justify-content:space-between}.strip button{flex:none}.res details{border-top:1px solid var(--line)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:4px 0 14px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline}
 dl{margin:6px 0 0;display:grid;gap:6px}dt{font-size:14px;color:var(--mut);font-weight:600}dd{margin:0}
-.kolo{gap:20px}.top3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:540px;margin-top:10px}figure{margin:0}.top3 img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:var(--wash)}figcaption{font-size:14px;line-height:1.3;margin-top:6px}small{display:block;font-size:14px;color:var(--mut)}
+.top3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:540px;margin-top:10px}figure{margin:0}.top3 img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:var(--wash)}figcaption{font-size:14px;line-height:1.3;margin-top:6px}small{display:block;font-size:14px;color:var(--mut)}
 #after+.ctl{margin-top:16px}
 /* počítač: fotky tesne vedľa seba, celé na jednu obrazovku, Rovnako medzi názvami */
 @media(min-width:621px){.pair{--h:clamp(340px,calc(100svh - 268px),900px);width:max-content;margin-inline:auto;gap:0}.pair .pick img{height:var(--h);width:auto}.pair .pick{width:calc(var(--h)*9/16)}.pair.ludia .pick{width:calc(var(--h)*.512)}
@@ -41,7 +39,6 @@ dl{margin:6px 0 0;display:grid;gap:6px}dt{font-size:14px;color:var(--mut);font-w
 .of img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:var(--wash);margin-bottom:8px}
 .of>b{position:absolute;left:8px;top:8px;min-width:36px;height:36px;padding:0 8px;border-radius:18px;background:#0a1430;color:#fff;font:800 18px "Red Hat Display",sans-serif;display:grid;place-items:center}
 .of .pt{color:var(--ink);font:800 19px "Red Hat Display",sans-serif}
-.ai{margin-top:28px}.ai strong{font:800 38px "Red Hat Display",sans-serif}
 /* moje */
 #mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:22px}
 .my{display:grid;grid-template-columns:132px 1fr;gap:14px;align-content:start}.my img{width:132px;aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:10px}.my small{margin:4px 0 10px}.my dd{font-size:15px;line-height:1.4}
@@ -55,10 +52,10 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:0;background:#0f1
 .ctl label{flex:1 1 40%}.ctl select,.ctl input{width:100%}.seg{flex:1 1 100%}.seg button{flex:1}
 .pair{--h:min(max(230px,calc(100svh - 414px)),calc((100vw - 30px)*8/9));width:max-content;margin-inline:auto;gap:0;overflow:visible;border:0;background:none}.pick{width:calc(var(--h)*9/16);overflow:hidden;border-radius:14px 0 0 0}.pick~.pick{border-radius:0 14px 0 0}.pair.ludia .pick{width:calc(var(--h)*.512)}.eq{grid-column:1/-1;justify-self:center;margin:8px 0}
 .bar{flex-wrap:nowrap;gap:6px}.bar .tabs{gap:2px;flex:1}.bar .tabs a{flex:1 1 auto;font-size:15px;padding:10px 7px;display:grid;place-items:center}.bar .seg{flex:none}.bar .seg button{flex:none;padding:6px 9px;font-size:15px}.pick span{font-size:14px;min-height:62px;padding:6px}.vs{width:44px;height:44px;font-size:16px}
-.two{gap:12px}.det{grid-template-columns:1fr}.det>img{height:46vh;object-fit:contain;background:var(--wash)}.top{position:static}}
+.det{grid-template-columns:1fr}.det>img{height:46vh;object-fit:contain;background:var(--wash)}.top{position:static}}
 
 /* kredity */
-#cr{margin-left:auto;min-height:40px;padding:4px 14px;border-radius:999px;border:1px solid var(--line);background:#1b2b57;color:var(--ink);font-weight:600;white-space:nowrap}@media(min-width:621px){#cr{order:3}}
+#cr{margin-left:auto;min-height:40px;padding:4px 16px;border-radius:999px;border:2px solid var(--acc);background:#1b2b57;color:#fff;font-weight:600;white-space:nowrap}#cr:hover{background:var(--acc)}@media(min-width:621px){#cr{order:3}}
 .kr{padding:22px;display:grid;gap:14px;justify-items:start}.ceny{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px 32px;width:100%}.ceny ul{padding:0;list-style:none}.ceny li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:7px 0}.ceny h3{margin-bottom:6px}
 .btn:disabled{opacity:.6;cursor:not-allowed}.st .btn{margin:6px 0 2px;padding:8px 14px}.fr .row{margin:0;justify-content:end}.zi{display:flex;gap:10px;align-items:center}.zi img{width:44px;object-fit:cover;border-radius:6px}
 .fil{position:relative}.fil input{position:absolute;inset:0;opacity:0;width:100%;min-height:0;cursor:pointer}.fil:focus-within{outline:3px solid #fff}
@@ -72,3 +69,7 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:0;background:#0f1
 .chk{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;padding:4px 0}.chk input{width:22px;height:22px;margin:0;accent-color:var(--acc)}
 @media(max-width:620px){#ziad .row{justify-content:start}#uedit{grid-template-columns:1fr}#ucv{height:52svh}#uedit select,#uedit input:not([type=checkbox]){width:100%}#uform{padding:16px}#uform .hd,#uform p{text-shadow:none}}
 h4{margin:12px 0 0;font-size:15px;color:var(--mut)}
+#after .row{margin:0}
+#vkus .top3{gap:12px}
+/* otázka má vždy miesto na dva riadky, aby sa dvojica medzi duelmi neposúvala */
+@media(max-width:620px){#v-duel .hd{flex-wrap:nowrap;align-items:center}#dq{min-height:2.4em;display:flex;align-items:center;line-height:1.2}#qinfo{flex:none;font-size:15px}}

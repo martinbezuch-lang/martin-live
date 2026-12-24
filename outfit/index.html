@@ -23,13 +23,13 @@ html.noc{background-image:url(../img/plaz-noc.jpg) !important;--acc:#ff7a45;--ca
 html.noc .top,html.noc .mbz{background:rgba(20,12,10,.65) !important}
 html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(12,8,10,.88))}
 </style>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 </head>
 <body>
-<div class="top"><a class="logo" href="../">← Martin <span>Bezuch</span></a><button id="cr" hidden aria-label="Kredity"></button>
+<div class="top"><a class="logo" href="../">← Martin <span>Bezuch</span></a><button id="cr" hidden aria-haspopup="dialog"></button>
   <nav class="nav"><a href="../mapa/">🗺 Mapa</a><a class="on" href="../aplikacie/">📱 Aplikácie</a><a href="../nazivo/">🔴 Naživo</a><a href="../klub/">🔒 Klub</a></nav></div>
 <main>
 <section id="gate" class="box"><h1>👕 Outfit duel</h1><p id="gmsg" role="status">Načítavam…</p><div id="gbtn" class="row" hidden><a class="btn pat" href="../klub/">Prihlásiť sa cez Klub</a><button class="btn" id="retry">Skúsiť znova</button></div></section>
@@ -64,7 +64,6 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 <details id="more"><summary>Kusy a farby</summary><div id="kusy"></div></details>
 <button id="fclear" class="link" hidden>Zrušiť filtre</button>
 <div id="grid"></div>
-<div class="box ai"><h2>AI vs. ľudia</h2><div id="aivs"></div></div>
 </section>
 
 <section id="v-moje" hidden>
@@ -76,6 +75,7 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 <div class="hd sp"><h2>Moje outfity</h2><button class="btn pat" id="uopen">Pridať fotku</button></div>
 <p class="mut" id="prazdno" hidden>Zatiaľ tu nič nemáš. Pridaj fotku svojho outfitu. Tvár z nej odstráni tvoj telefón ešte pred odoslaním.</p>
 <div id="mine"></div>
+<div class="box sp" id="vkus" hidden></div>
 <div class="box sp" id="krbox"></div>
 <div class="box sp" id="pristup"><h2>Prístup pre kamaráta</h2>
 <p class="mut">Vytvor odkaz a pošli mu ho. Kto odkaz má, dostane sa dnu, preto ho nedávaj verejne. Zrušiť ho môžeš kedykoľvek.</p>
@@ -86,7 +86,7 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 </div>
 </main>
 <div id="toast" role="status"></div>
-<dialog id="dlg" aria-label="Detail outfitu"></dialog>
+<dialog id="dlg" aria-label="Podrobnosti"></dialog>
 <dialog id="up" aria-labelledby="uh"><form id="uform">
 <div class="hd"><h2 id="uh">Pridať fotku outfitu</h2><button type="button" class="link" id="uzavri">Zavrieť</button></div>
 <p class="mut">Tvár sa odstráni tu v zariadení. Pôvodná fotka sa nikam neposiela, uloží sa len výsledok, ktorý potvrdíš.</p>
@@ -106,7 +106,7 @@ html.noc body::before{background:linear-gradient(180deg,rgba(12,8,10,.74),rgba(1
 <label class="chk"><input type="checkbox" id="usuhlas" required><span>Tvár na náhľade nevidno. Súhlasím s uložením fotky. Ostatní ju uvidia, až keď ju pošlem do súťaže, a kedykoľvek ju môžem zmazať.</span></label>
 <button class="btn pat" id="usend">Uložiť medzi moje</button></div></div>
 </form></dialog>
-<script src="nahrat.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="nahrat.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
