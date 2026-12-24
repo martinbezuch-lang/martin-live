@@ -103,3 +103,5 @@ input[type=text],input[type=number],input[type=password],input[type=datetime-loc
 .cur0{width:auto!important;min-height:38px!important;padding:4px 12px!important;border-radius:99px!important;font-weight:600}.cur{background:var(--bg);border-color:#b9c4bc}#add{box-shadow:0 6px 18px #14201a40}
 
 #code{font:700 22px/1.4 ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.02em;border:1px solid var(--line);border-radius:12px;padding:14px 8px;margin:14px 0;user-select:all;-webkit-user-select:all;white-space:nowrap}#ccopy{margin-bottom:10px}
+.ck{align-items:center;min-height:44px}.ck input{min-height:0;margin:0;padding:0}#myh .btn,.mrow .btn{white-space:nowrap;flex:none}@media(max-width:350px){.mp b{font-size:10px;hyphens:auto}.mrow .btn{padding:4px 11px}}
+.mrow .row{gap:6px;flex:none}.mrow>span:first-child{min-width:0}@media(max-width:350px){.mrow .btn{padding:4px 9px}}
