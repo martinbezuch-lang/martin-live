@@ -79,8 +79,29 @@ function fillDuel(){$('dset').value=dset;const G=[...new Set(P.filter(p=>p.kind=
  $('dgrp').innerHTML='<option value="">Všetko</option>'+G.map(g=>`<option value="${esc(g)}">${esc(gname(g))}</option>`).join('');$('dgrp').value=dgrp;press('who',who);press('kind',kind);document.querySelectorAll('.lenmod').forEach(x=>x.hidden=kind!=='model');whoUi(!who);place()}
 const whoUi=open=>{$('who').hidden=!open;$('ja').hidden=open;$('jakto').textContent=who==='z'?'žena':'muž'};
 const pairHtml=(ids,mix)=>`<div class="pair ${byId[ids[0]].kind}">`+ids.map(i=>{const o=byId[i];return`<button class="pick" data-v="${i}"><img src="${esc(o.img)}" alt=""><span>${esc(o.n)}${mix?`<small>${esc(cap(o.p))}, ${esc(o.t)}</small>`:''}</span></button>`}).join('')+'<div class="vs" aria-hidden="true">vs</div><button class="btn eq" data-v="0">Rovnako</button></div>';
+// Úvod pre nového človeka: prvý duel modelov je silný proti silnému, v ďalších štyroch je silný aspoň jeden a súper je z lepšej polovice.
+// Mení len to, čo človek uvidí ako prvé. Poradie v rebríčku určujú výhradne hlasy.
+const UVOD=5,VYRAZNE=['večer','nočný život','rande','svadba'];let plan=[];
+// kým má outfit málo duelov, rozhoduje hodnotenie AI a výraznosť príležitosti, s každým duelom viac Elo
+const sila=o=>{const e=elo[o.id+'a'+(me.admin?'all':'kat')]||{r:1000,n:0};return e.r-1000+((1.5-(o.r??1.5))*60+(VYRAZNE.includes(o.p)?40:0))*10/(10+e.n)};
+function uvod(c){
+ const n=[...mine.keys()].filter(k=>PK[k]?.kind==='model').length;if(kind!=='model'||n>=UVOD)return plan=[];
+ const ma=new Set(c.map(p=>p.key));plan=plan.filter(p=>ma.has(p.key));if(plan.length)return plan;
+ const silne=new Set(),dobre=new Set(),bol=new Set([...mine.keys()].flatMap(k=>k.split('~')));
+ for(const s of['z','m']){const L=[...new Set(c.filter(p=>p.sex===s).flatMap(p=>p.ids))].sort((a,b)=>sila(byId[b])-sila(byId[a]));L.slice(0,Math.max(4,L.length/5)).forEach(i=>silne.add(i));L.slice(0,Math.max(4,L.length/2)).forEach(i=>dobre.add(i))}
+ let l=prev?.p;
+ for(let i=n;i<UVOD;i++){
+  let v=c.filter(p=>p.g&&!p.ids.some(x=>bol.has(x))&&(i?p.ids.some(x=>silne.has(x))&&p.ids.every(x=>dobre.has(x)):p.ids.every(x=>silne.has(x))));
+  // prednosť majú výrazné príležitosti, muži a ženy sa striedajú a kategória sa mení, aby úvod ukázal, čo všetko tu je
+  for(const f of[p=>VYRAZNE.includes(byId[p.ids[0]].p),...l?[p=>p.sex!==l.sex,p=>p.g!==l.g]:[]]){const x=v.filter(f);if(x.length)v=x}
+  if(!v.length)break;
+  const g=[...new Set(v.map(p=>p.g))],k=g[Math.floor(Math.random()*g.length)];v=v.filter(p=>p.g===k);
+  l=v[Math.floor(Math.random()*v.length)];plan.push(l);l.ids.forEach(x=>bol.add(x))}
+ return plan}
 function next(){let c=left();
- if(focusId){const f=c.filter(p=>p.ids.includes(focusId)),g=f.filter(p=>p.g);focusId=null;if(f.length)c=g.length?g:f}
+const uv=focusId?[]:uvod(c);
+ if(uv.length)c=[uv[0]];
+ else if(focusId){const f=c.filter(p=>p.ids.includes(focusId)),g=f.filter(p=>p.g);focusId=null;if(f.length)c=g.length?g:f}
  else if(c.some(p=>p.first))c=c.filter(p=>p.first);
  else{const mix=cnt%MIX===MIX-1,G=c.filter(p=>!p.g===mix);if(G.length)c=G;
   // päť duelov za sebou drží rovnakú kategóriu a pohlavie, potom ich vymení
@@ -98,7 +119,7 @@ function renderDuel(){const L=left();$('ask').hidden=!pending;
   :koniec();
  renderAfter();
  // ďalšie fotky sa načítajú vopred, aby výmena neblikla
- if(cur)L.filter(p=>p.sex===cur.sex&&p.g===cur.g).slice(0,40).flatMap(p=>p.ids).filter(i=>!seen[i]).slice(0,8).forEach(i=>{seen[i]=new Image();seen[i].src=byId[i].img})}
+ if(cur)(plan.length?plan:L.filter(p=>p.sex===cur.sex&&p.g===cur.g).slice(0,40)).flatMap(p=>p.ids).filter(i=>!seen[i]).slice(0,8).forEach(i=>{seen[i]=new Image();seen[i].src=byId[i].img})}
 // Dvojice sa minuli: povie prečo a ponúkne výber, v ktorom ešte nejaké sú
 function koniec(){const ma=(k,s)=>P.some(p=>p.kind===k&&(s==='a'||p.sex===s)&&!mine.has(p.key)),dva=k=>k==='model'?'Modely':'Ľudia',ine=kind==='model'?'ludia':'model',ponuka=[];
  if(dgrp&&ma(kind,dset))ponuka.push([kind,dset,'Pokračovať v inej kategórii']);
