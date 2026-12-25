@@ -45,7 +45,7 @@ st.addEventListener('pointercancel',()=>tah=null);
 
 /* ---------- ponuka ---------- */
 function zmenene(){istota=false;ls.set('satnik2',{...sel,sex});kresli();model()}
-const FAR={biela:'#fff','krémová':'#f1e7d0','béžová':'#d5c3a1','hnedá':'#7a4e2d','čierna':'#1d1d1f','sivá':'#9a9c9f','modrá':'#7fb0dc','tmavomodrá':'#22304f','zelená':'#4b7350','červená':'#8b2036','ružová':'#f09ab4','žltá':'#f2c94c'};
+const FAR={biela:'#fff','krémová':'#f1e7d0','béžová':'#d5c3a1','hnedá':'#7a4e2d','čierna':'#1d1d1f','sivá':'#9a9c9f','modrá':'#7fb0dc','tmavomodrá':'#22304f','zelená':'#4b7350','červená':'#8b2036','ružová':'#f09ab4','fialová':'#b79ad6','žltá':'#f2c94c'};
 let podpis={};
 function kresli(){
  $('scast').innerHTML=CASTI.map(([c,n])=>`<button type="button" class="fch" data-c="${c}" aria-pressed="${c===cast}">${n}</button>`).join('');
