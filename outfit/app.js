@@ -96,7 +96,8 @@ function uvod(c){
   for(const f of[p=>VYRAZNE.includes(byId[p.ids[0]].p),...l?[p=>p.sex!==l.sex,p=>p.g!==l.g]:[]]){const x=v.filter(f);if(x.length)v=x}
   if(!v.length)break;
   const g=[...new Set(v.map(p=>p.g))],k=g[Math.floor(Math.random()*g.length)];v=v.filter(p=>p.g===k);
-  l=v[Math.floor(Math.random()*v.length)];plan.push(l);l.ids.forEach(x=>bol.add(x))}
+  // silné outfity s málom duelov idú prvé, nech rýchlo nazbierajú skutočné hlasy; náhoda zaručí, že každý vidí iný úvod
+  const m=p=>(duels[p.ids[0]]||0)+(duels[p.ids[1]]||0)+Math.random()*3;l=v.map(p=>[m(p),p]).sort((a,b)=>a[0]-b[0])[0][1];plan.push(l);l.ids.forEach(x=>bol.add(x))}
  return plan}
 function next(){let c=left();
 const uv=focusId?[]:uvod(c);
