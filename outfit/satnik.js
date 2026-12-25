@@ -1,6 +1,6 @@
 // Šatník: skutočné kusy vystrihnuté z fotiek modela. Všetky vrstvy majú rovnaké plátno, preto sa len kladú na seba.
 // Ponuku, odkazy na vrstvy aj cenu dáva server.
-window.satnik=({api,ls,esc,cap,kr,toast,me,items,reqs,stav,objednane,PRI,TEP})=>{
+window.satnik=({nova,api,ls,esc,cap,kr,toast,me,items,reqs,stav,objednane,PRI,TEP})=>{
 const $=i=>document.getElementById(i),CASTI=[['b','Bunda'],['v','Vršok'],['s','Spodok'],['t','Topánky'],['c','Čiapka']],VRSTVY=['t','s','v','b','c'];   // poradie kladenia
 const SKUP=[['voľný čas','dovolenka','pláž','šport','turistika'],['večer','rande','nočný život','práca','svadba']],pribuzne=(a,b)=>a===b||SKUP.some(g=>g.includes(a)&&g.includes(b));
 let B={},bg={},sel={},cast='v',filt={},istota=false,pracuje=false,nacitane=null,sex='m';   // filt: {časť: {kind, color}}
@@ -89,7 +89,7 @@ $('sobj').addEventListener('click',()=>{const v=B[sel.b]||B[sel.v],c=me().admin?
    if(r.stav==='caka'){$('sodp').textContent=r.moje?'Túto kombináciu už máš objednanú, nájdeš ju dole v Šatníku.':'Túto kombináciu už niekto objednal. Skús to neskôr, hotovú fotku uvidíš zadarmo.';b.hidden=true;return}
    if(r.stav==='novy'){istota=true;b.disabled=false;b.textContent=`Naozaj za ${kr(r.cena)}?`;return}
    DLG.close();await objednane();$('smoje').scrollIntoView({block:'start'});toast(me().admin?'Objednané. Prompt a predlohu nájdeš v časti Moje.':'Objednané. Keď bude fotka hotová, nájdeš ju tu.')}
-  catch(x){b.disabled=false;istota=false;if(c)b.textContent='Zistiť cenu a objednať';$('sodp').textContent=x.status?x.message:'Nepodarilo sa. Skontroluj internet.'}})});
+  catch(x){if(x.status===400&&await nova())return location.reload();b.disabled=false;istota=false;if(c)b.textContent='Zistiť cenu a objednať';$('sodp').textContent=x.status?x.message:'Nepodarilo sa. Skontroluj internet.'}})});
 function moje(){const L=items().filter(o=>o.own&&o.sel).reverse(),R=reqs();$('smoje').hidden=!L.length;
  $('sgrid').innerHTML=L.map(o=>{const r=R.filter(r=>r.item===o.id&&(r.mine||me().admin)).at(-1),caka=r?.status==='caka';
   return`<article class="my"><div>${o.img?`<img src="${esc(o.img)}" alt="${esc(o.n)}">`:poskladany(o.sel)}</div><div><h3>${esc(o.n)}</h3><p class="mut">${esc(cap(o.p))}, ${esc(o.t)}</p>${o.img?stav(o,'kat'):caka?`<div class="st"><b>⏳ Čaká na fotku</b><small>${me().admin?'Prompt a predlohu máš v časti Moje.':'Martin ju vyrába ručne v Gemini.'}</small></div>`:`<div class="st"><b>Fotka sa nepodarila</b><small>${r?.cost?'Kredity máš späť. ':''}Skús niečo zmeniť a objednaj ju znova.</small></div>`}
@@ -97,11 +97,12 @@ function moje(){const L=items().filter(o=>o.own&&o.sel).reverse(),R=reqs();$('sm
 
 /* ---------- načítanie ---------- */
 const nacitaj=()=>nacitane??=api('wardrobe').then(d=>{bg=d.bg;B=Object.fromEntries(d.kusy.map(k=>[k.id,k]));
- const u=ls.get('satnik2',null);sex=u&&bg[u.sex]?u.sex:'m';sel=u&&B[u.v]?.sex===sex?{v:u.v,s:B[u.s]?u.s:null,t:B[u.t]?u.t:null,c:B[u.c]?u.c:null,b:B[u.b]?u.b:null}:{};
+ const u=ls.get('satnik2',null);if(u&&!B[u.v]&&B[u.v?.replace(/-v$/,'-b')])u.b=u.v.replace(/-v$/,'-b'),u.v=(B[u.b].closed?kusy('v',u.sex)[0]:B[B[u.b].pod[0]]).id;   // výber spred čias, keď bunda patrila k vršku
+ sex=u&&bg[u.sex]?u.sex:'m';sel=u&&B[u.v]?.sex===sex?{v:u.v,s:B[u.s]?u.s:null,t:B[u.t]?u.t:null,c:B[u.c]?u.c:null,b:B[u.b]?u.b:null}:{};
  if(!sel.v){const Z=k=>kusy('v').find(x=>x.id.includes(k));sel.v=(Z('25plus-volny-cas-1')||kusy('v')[0]).id;sel.b=kusy('b').find(k=>k.id.includes('15-25-rande-1'))?.id??null;sel.s=kusy('s').find(k=>k.id.includes('15-25-volny-cas-1'))?.id;sel.t=kusy('t').find(k=>k.id.includes('15-25-rande-1'))?.id}dopln()}).catch(e=>{nacitane=null;throw e});
 // na telefóne je celý Šatník na jednu obrazovku, preto sa hlavička webu odsunie
 const hore=()=>{if(innerWidth<821&&!$('v-satnik').hidden)$('tabs').scrollIntoView()};
-async function render(){try{await nacitaj();$('snac').hidden=true;$('sobsah').hidden=false;pohl();kresli();model();moje();hore()}catch{$('snac').textContent='Šatník sa nenačítal. Skontroluj internet a otvor ho znova.'}}
+async function render(){try{if(await nova())return location.reload();await nacitaj();$('snac').hidden=true;$('sobsah').hidden=false;pohl();kresli();model();moje();hore()}catch{$('snac').textContent='Šatník sa nenačítal. Skontroluj internet a otvor ho znova.'}}
 // Poskladaný obrázok ako súbor, prikladá sa ku promptu v Gemini
 async function predloha(s,nazov){await nacitaj();const c=document.createElement('canvas');c.width=1212;c.height=2160;const x=c.getContext('2d');
  for(const u of[bg[s.sex],...vrstvy(s).map(k=>subor(k,s))]){const b=await createImageBitmap(await(await fetch(u)).blob());x.drawImage(b,0,0,1212,2160)}

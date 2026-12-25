@@ -21,6 +21,10 @@ async function api(action,body={}){
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'Server neodpovedá.'),{status:r.status});return d}
 let me,O=[],byId={},P=[],PK={},mine=new Map(),elo={};
 let kind=ls.get('druh','model')==='ludia'?'ludia':'model',L6=[],moje={},cr={bal:0,today:0},reqs=[],medzi=[];   // L6 = dvojice „len moje“, moje = {dvojica: výsledok}
+// Po zverejnení novej verzie by otvorená stránka posielala serveru staré kusy, preto sa pri návrate na kartu obnoví. Rozpísané okno nezavrie.
+const VER=document.querySelector('script[src^="app.js"]').src.split('v=')[1];
+const nova=()=>fetch('./',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const v=t.match(/app\.js\?v=(\d+)/)?.[1];return !!v&&+v>+VER}).catch(()=>false);
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&!document.querySelector('dialog[open]')&&await nova()&&!document.querySelector('dialog[open]'))location.reload()});
 const loaded=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-loaded>10*36e5)location.reload()});   // odkazy na fotky platia 12 hodín
 // mine = moje hlasy {dvojica: výsledok, deň}
 const mojHlas=(p,v)=>({res:v==='0'?.5:v===p.ids[0]?1:0,d:new Date().toDateString()});
@@ -250,6 +254,6 @@ function route(){if(!me)return;const h=location.hash.slice(1);view=['rebricek','
  document.querySelectorAll('#tabs a').forEach(a=>a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(view==='rebricek'){renderRank();refresh()}if(view==='moje'){renderMine();refresh();if(me.admin)friends()}scrollTo(0,0);if(view==='satnik')sat.render()}
 const nahraj=window.nahratie({api,cap,PRI:PRI.filter(p=>p!=='plávky'),TEP,STY:['ležérny','minimalistický','športový','streetwear','luxusný'],hotovo:async()=>{await load();toast('Uložené. Zatiaľ to vidíš len ty.')}});$('uopen').addEventListener('click',()=>nahraj());$('uplavky').addEventListener('click',()=>nahraj(true));
-const sat=window.satnik({api,ls,esc,cap,kr,toast,me:()=>me,items:()=>O,reqs:()=>reqs,stav:(o,sc)=>stav(o,sc),objednane:nacitajZnova,PRI:PRI.filter(p=>p!=='plávky'),TEP});
+const sat=window.satnik({nova,api,ls,esc,cap,kr,toast,me:()=>me,items:()=>O,reqs:()=>reqs,stav:(o,sc)=>stav(o,sc),objednane:nacitajZnova,PRI:PRI.filter(p=>p!=='plávky'),TEP});
 addEventListener('hashchange',route);load();
 })();
