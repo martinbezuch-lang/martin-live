@@ -134,9 +134,13 @@ const pcol=n=>COL[S.people.indexOf(n)%COL.length];
 function parsePrice(t){
   t=String(t).trim().replace(/\s/g,'');
   if(!t)return NaN;
-  if(/^\d{1,3}([.,]\d{3})+$/.test(t)&&big())return +t.replace(/[.,]/g,'');
-  if(/^\d+[.,]\d{3}$/.test(t)&&big())return +t.replace(/[.,]/g,'');
-  return +t.replace(',', '.');
+  const lc=Math.max(t.lastIndexOf('.'),t.lastIndexOf(','));
+  if(lc<0)return +t;
+  const hasDot=t.includes('.'),hasCom=t.includes(',');
+  if(hasDot&&hasCom)return +(t.slice(0,lc).replace(/[.,]/g,'')+'.'+t.slice(lc+1));
+  const tail=t.slice(lc+1);
+  if(tail.length===3)return +t.replace(/[.,]/g,'');
+  return +(t.slice(0,lc).replace(/[.,]/g,'')+'.'+tail);
 }
 
 function renderPeople(){
@@ -180,22 +184,45 @@ $('tip').oninput=e=>{S.tip=e.target.value;calc();save()};
 $('rate').oninput=e=>{S.rate[S.cur]=parseFloat(e.target.value)||1;calc();save()};
 
 const SKIP=/total|celkom|spolu|suma|sum|tva|dph|vat|tax|cash|hotovos|carte|card|karta|change|rendu|vydavok|merci|ďakuj|dakuj|date|dátum|datum|heure|table|stôl|serveur|ticket|facture|n°|tel|www|nif|stat|rcs/i;
+const NUM=/(?:\d{1,3}(?:[ .,]\d{3})+|\d+)(?:[.,]\s?\d{1,2})?/;
 function parseReceipt(txt){
   const out=[];
-  txt.split('\n').forEach(l=>{l=l.replace(/[|\u2014_]+/g,' ').trim();if(l.length<3||SKIP.test(l))return;
-    const m=l.match(/^(.*?[A-Za-zÀ-ž].*?)\s+((?:\d{1,3}(?:[ .,]\d{3})+|\d+)(?:[.,]\d{1,2})?)\s*(?:€|eur|ar|mga|kč|czk|\$)?\.?$/i);
-    if(!m)return;let name=m[1].replace(/^\d+\s*[x×]?\s*/i,'').replace(/[.\s]+$/,'').trim();
-    const price=m[2].replace(/\s/g,'');if(name.length<2)return;
+  txt.split('\n').forEach(l=>{l=l.replace(/[|\u2014_=~*]+/g,' ').replace(/\s+/g,' ').trim();if(l.length<3||SKIP.test(l)||/articles?|qt[eé]|qty|ks\b|mn[oô]/i.test(l))return;
+    const m=l.match(new RegExp('^(.*?[A-Za-zÀ-ž]{2}.*?)\\s+('+NUM.source+')\\s*(?:€|eur|ar|mga|kč|czk|\\$)?\\.?$','i'));
+    if(!m)return;
+    let name=m[1].replace(/^\d+\s*[x×]\s*/i,'');
+    let qty=1;const q=name.match(/\s(\d{1,2})(?:[.,][0oO]{1,2})?\s*[x×]?$/i);
+    if(q){qty=+q[1]||1;name=name.slice(0,q.index)}
+    name=name.replace(/[^A-Za-zÀ-ž0-9 '%().,-]/g,'').replace(/[.\s,-]+$/,'').trim();
+    const price=m[2].replace(/\s/g,'');if(name.replace(/[^A-Za-zÀ-ž]/g,'').length<3||!(parsePrice(price)>0))return;
     name=name.charAt(0).toUpperCase()+name.slice(1).toLowerCase();
-    out.push({name,price,who:[]})});
+    out.push({name:qty>1?qty+'× '+name:name,price,who:[]})});
   return out;
+}
+async function prep(file){
+  let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){bmp=await createImageBitmap(file)}
+  const W=Math.min(2000,Math.max(1200,bmp.width)),H=Math.round(bmp.height*W/bmp.width);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(bmp,0,0,W,H);
+  const d=x.getImageData(0,0,W,H),p=d.data,g=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++)g[i]=.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2];
+  const I=new Float64Array((W+1)*(H+1));
+  for(let y=0;y<H;y++){let r=0;for(let xx=0;xx<W;xx++){r+=g[y*W+xx];I[(y+1)*(W+1)+xx+1]=I[y*(W+1)+xx+1]+r}}
+  const R=Math.round(W/24);
+  for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){
+    const x0=Math.max(0,xx-R),x1=Math.min(W,xx+R),y0=Math.max(0,y-R),y1=Math.min(H,y+R);
+    const m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((x1-x0)*(y1-y0));
+    const v=g[y*W+xx]<m*0.85?0:255,k=(y*W+xx)*4;p[k]=p[k+1]=p[k+2]=v}
+  x.putImageData(d,0,0);return c;
 }
 let tess=null;
 function loadTess(){return tess||(tess=new Promise((ok,err)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=ok;s.onerror=err;document.head.appendChild(s)}))}
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   $('prev').src=URL.createObjectURL(f);$('prev').style.display='block';$('ocr').style.display='block';$('ocrt').textContent='Pripravujem čítanie…';$('ocrb').style.width='5%';
   try{await loadTess();
-    const r=await Tesseract.recognize(f,'fra+eng+slk',{logger:m=>{if(m.status==='recognizing text'){$('ocrt').textContent='Čítam bloček… '+Math.round(m.progress*100)+' %';$('ocrb').style.width=(10+m.progress*90)+'%'}else{$('ocrt').textContent='Sťahujem čítačku textu (len prvýkrát)…'}}});
+    $('ocrt').textContent='Upravujem fotku (tieň, otočenie)…';const img=await prep(f);
+    const w=await Tesseract.createWorker('fra+eng',1,{logger:m=>{if(m.status==='recognizing text'){$('ocrt').textContent='Čítam bloček… '+Math.round(m.progress*100)+' %';$('ocrb').style.width=(10+m.progress*90)+'%'}else{$('ocrt').textContent='Sťahujem čítačku textu (len prvýkrát)…'}}});
+    await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+    const r=await w.recognize(img);await w.terminate();
     const T=r.data.text;
     if(/\bAr\b|ariary|\bMGA\b/i.test(T))S.cur='MGA';else if(/€|\bEUR\b/i.test(T))S.cur='EUR';else if(/Kč|\bCZK\b/i.test(T))S.cur='CZK';
     const its=parseReceipt(T);
