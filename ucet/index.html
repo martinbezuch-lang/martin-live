@@ -68,8 +68,12 @@ input,select{font:inherit;color:var(--tx);background:#0a1535;border:1px solid va
 
   <section class="card">
     <h2><span class="step">2</span>Bloček</h2>
-    <label class="btn main" for="file">📷 Odfotiť alebo nahrať bloček</label>
-    <input type="file" id="file" accept="image/*" capture="environment" hidden>
+    <div class="row">
+      <label class="btn main" for="cam" style="flex:1">📷 Odfotiť</label>
+      <label class="btn main" for="file" style="flex:1;background:var(--card2);color:var(--tx);border-color:var(--line)">🖼️ Z galérie</label>
+    </div>
+    <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="file" accept="image/*" hidden>
     <img id="prev" alt="">
     <div id="ocr"><p class="hint" id="ocrt">Čítam bloček…</p><div class="bar"><i id="ocrb"></i></div></div>
     <p class="hint">Text z fotky sa číta priamo v tvojom mobile, nikam sa neposiela. Po načítaní skontroluj položky a ceny.</p>
@@ -217,7 +221,7 @@ async function prep(file){
 }
 let tess=null;
 function loadTess(){return tess||(tess=new Promise((ok,err)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=ok;s.onerror=err;document.head.appendChild(s)}))}
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+const onPick=async e=>{const f=e.target.files[0];if(!f)return;
   $('prev').src=URL.createObjectURL(f);$('prev').style.display='block';$('ocr').style.display='block';$('ocrt').textContent='Pripravujem čítanie…';$('ocrb').style.width='5%';
   try{await loadTess();
     $('ocrt').textContent='Upravujem fotku (tieň, otočenie)…';const img=await prep(f);
@@ -233,6 +237,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   }catch(err){$('ocrt').textContent='Čítanie zlyhalo (skontroluj internet). Položky môžeš pridať ručne.'}
   e.target.value='';
 };
+$('file').onchange=onPick;$('cam').onchange=onPick;
 $('share').onclick=async()=>{const {tot,tip}=calc();
   const lines=S.people.map(p=>`${p}: ${fmt(tot[p]*(1+tip))}${S.cur!=='EUR'?` (≈ ${fmt(tot[p]*(1+tip)/(S.rate[S.cur]||1),'EUR')})`:''}`);
   const txt='🧾 Delenie účtu\n'+lines.join('\n')+'\n\nRozdelené cez martinbezuch.sk/ucet';
