@@ -282,7 +282,31 @@ function draw() {
         ${v.duration_s ? `<span class="dur">${fmtT(v.duration_s)}</span>` : ""}
       </div>
       <div class="meta"><div class="t">${esc(v.title)}</div><div class="d">${fmtD(v.published_at)}${v.hidden ? " · <b>skryté</b>" : ""}${adm && v.views ? ` · 👁 ${v.views.u} (${v.views.t})` : ""}</div></div>
-    </button>${adm ? `<div class="hbar"><button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button> <button class="btn sm hb" data-ren="${esc(v.id)}">Premenovať</button> <button class="btn sm hb" data-cty="${esc(v.id)}">🏳 Krajiny</button> <button class="btn sm hb" data-live="${esc(v.id)}">${v.is_live ? "🔴 Živé: áno" : "Živé: nie"}</button> <button class="btn sm hb" data-vis="${esc(v.id)}">${v.visibility==="public" ? "🌍 Verejné" : "🔒 Len patróni"}</button></div>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
+    </button>${adm ? `<div class="hbar"><button class="btn sm hb" data-hide="${esc(v.id)}" data-h="${v.hidden ? 0 : 1}">${v.hidden ? "Zobraziť patrónom" : "Skryť"}</button> <button class="btn sm hb" data-ren="${esc(v.id)}">Premenovať</button> <button class="btn sm hb" data-thumb="${esc(v.id)}">🖼 ${v.thumb ? "Zmeniť" : "Pridať"} thumbnail</button> <button class="btn sm hb" data-cty="${esc(v.id)}">🏳 Krajiny</button> <button class="btn sm hb" data-live="${esc(v.id)}">${v.is_live ? "🔴 Živé: áno" : "Živé: nie"}</button> <button class="btn sm hb" data-vis="${esc(v.id)}">${v.visibility==="public" ? "🌍 Verejné" : "🔒 Len patróni"}</button></div>` : ""}</div>`).join("") : '<div class="empty">Zatiaľ tu nie sú žiadne videá.</div>';
+}
+
+
+// thumbnail: výber obrázka, zmenšenie na 1280 px a uloženie (video bez náhľadu sa tým zverejní)
+function pickThumb(id, btn) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    btn.disabled = true; btn.textContent = "Nahrávam…";
+    try {
+      const img = await createImageBitmap(f);
+      const sc = Math.min(1, 1280 / img.width);
+      const cv = document.createElement("canvas"); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      const b64 = cv.toDataURL("image/jpeg", 0.88).split(",")[1];
+      const v = all.find(x => x.id === id);
+      const r = await fetch(API.replace("mlive-api", "mlive-patreon-sync"), {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({action:"thumb_set", session: me.session, id, thumb_b64: b64, publish: !!(v && v.hidden && !v.thumb)})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Nepodarilo sa");
+      const l = await call({action:"list", session: me?.session}); if (l.ok) { all = l.data.videos || []; draw(); }
+    } catch (e) { alert("Thumbnail sa nepodarilo uložiť: " + e.message); btn.disabled = false; btn.textContent = "🖼 Thumbnail"; }
+  };
+  inp.click();
 }
 
 async function open(id) {
@@ -319,6 +343,8 @@ document.getElementById("grid").addEventListener("click", async e => {
   const vb = e.target.closest("[data-vis]");
   if (vb) { const v = all.find(x => x.id === vb.dataset.vis); if (!v) return; const nv = v.visibility === "public" ? "members" : "public";
     vb.disabled = true; await call({action:"video_admin", session: me.session, id: v.id, visibility: nv}); v.visibility = nv; draw(); return; }
+  const tb = e.target.closest("[data-thumb]");
+  if (tb) { pickThumb(tb.dataset.thumb, tb); return; }
   const rb = e.target.closest("[data-ren]");
   if (rb) { const v = all.find(x => x.id === rb.dataset.ren); const t = v && prompt("Nový názov videa:", v.title);
     if (t && t.trim()) { await call({action:"video_admin", session: me.session, id: v.id, title: t.trim()}); v.title = t.trim(); draw(); } return; }
