@@ -400,6 +400,9 @@ document.getElementById("ctybtn").onclick = () => { const ch = document.getEleme
   document.body.classList.toggle("blur", !!r.data.blur);
   if (!r.ok) document.getElementById("grid").innerHTML = '<div class="empty">Nepodarilo sa načítať videá – obnov stránku.</div>';
   else draw();
+  // nové videá z Patreonu sa pridajú samé (najviac raz za 10 min)
+  fetch(API.replace("mlive-api", "mlive-patreon-sync"), {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"})
+    .then(x => x.json()).then(async j => { if (j && j.added > 0) { const l = await call({action:"list", session: me?.session}); if (l.ok) { all = l.data.videos || []; draw(); } } }).catch(() => {});
   const pg = r.data.progress, pe = document.getElementById("prog");
   if (pg) {
     let when = "postupne v najbližších dňoch";
